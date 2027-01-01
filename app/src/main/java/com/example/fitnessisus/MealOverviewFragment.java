@@ -27,8 +27,8 @@ public class MealOverviewFragment extends Fragment implements View.OnClickListen
 
     MainActivity.UploadInfoTask uploadInfoTask;
 
-    private final String fromWhere;
-    private final Meal tmpMeal;
+    private String fromWhere;
+    private Meal tmpMeal;
 
     LinearLayout mealOverviewMealSelectorLinearLayout;
 
@@ -48,6 +48,10 @@ public class MealOverviewFragment extends Fragment implements View.OnClickListen
 
     String mealType;
     boolean actNormal = true;
+
+    public MealOverviewFragment() {
+        this.fromWhere = "HomeFragment";
+    }
 
     public MealOverviewFragment(String fromWhere, Meal meal){
         this.fromWhere = fromWhere;
@@ -79,6 +83,11 @@ public class MealOverviewFragment extends Fragment implements View.OnClickListen
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+
+        if (tmpMeal == null) {
+            exitMealOverview();
+            return;
+        }
 
         tvMealOverviewMealName = (TextView) view.findViewById(R.id.tvMealOverviewMealName);
         tvMealOverviewMealName.setText("Name: " + tmpMeal.getName());

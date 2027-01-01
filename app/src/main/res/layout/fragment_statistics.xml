@@ -1,11 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    tools:context=".StatisticsFragment"
-    android:gravity="center">
+    android:fillViewport="true"
+    tools:context=".StatisticsFragment">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:gravity="center">
 
     <TextView
         android:layout_width="150pt"
@@ -275,4 +280,5 @@
         android:textColor="@color/normal_red_color_for_warnings"
         android:visibility="gone"
         android:text="Connect to the internet inorder to see more details about other days!"/>
-</LinearLayout>
+    </LinearLayout>
+</ScrollView>

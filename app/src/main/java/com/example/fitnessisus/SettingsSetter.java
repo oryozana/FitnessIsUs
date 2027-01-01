@@ -2,6 +2,7 @@ package com.example.fitnessisus;
 
 import static com.example.fitnessisus.SendNotificationReceiver.CHANNEL_1_ID;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
@@ -14,13 +15,13 @@ import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.media.AudioManager;
 import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.text.Editable;
 import android.text.TextWatcher;
-import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuInflater;
@@ -54,7 +55,7 @@ public class SettingsSetter extends AppCompatActivity implements View.OnClickLis
     boolean wantToSave = false, chooseIfWantToSave = false, needSave = true;
     boolean playMusicAtStart, useVideosAtStart, sendNotificationsAtStart, showDigitalClockAtStart;
     LinearLayout settingsSetterLinearLayout;
-    Song activeSong = Song.getSongs().get(0);
+    Song activeSong;
     TextView tvCurrentSongName;
 
     Calendar calendar;
@@ -67,7 +68,21 @@ public class SettingsSetter extends AppCompatActivity implements View.OnClickLis
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        EdgeToEdgeHelper.setup(this);
         setContentView(R.layout.activity_settings_setter);
+        EdgeToEdgeHelper.applyStatusBarColor(this);
+        EdgeToEdgeHelper.applyAllInsets(this, findViewById(R.id.settingsSetterScrollView));
+
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                returnToRecentActivity();
+            }
+        });
+
+        if (Song.getSongs() == null)
+            Song.initiateSongs();
+        activeSong = Song.getSongs().get(0);
 
         me = getIntent();
         if(me.hasExtra("activeSong"))
@@ -125,12 +140,15 @@ public class SettingsSetter extends AppCompatActivity implements View.OnClickLis
             @Override
             public void onCheckedChanged(RadioGroup group, int checkedId) {
                 if(checkedId == R.id.rbPlayMusic) {
-                    mediaPlayer = MediaPlayer.create(SettingsSetter.this, activeSong.getId());
-                    mediaPlayer.setLooping(true);
-                    mediaPlayer.start();
+                    if (mediaPlayer == null) {
+                        mediaPlayer = MediaPlayer.create(SettingsSetter.this, activeSong.getId());
+                        mediaPlayer.setLooping(true);
+                    }
+                    if (!mediaPlayer.isPlaying())
+                        mediaPlayer.start();
                 }
 
-                if(checkedId == R.id.rbMuteMusic)
+                if(checkedId == R.id.rbMuteMusic && mediaPlayer != null && mediaPlayer.isPlaying())
                     mediaPlayer.pause();
             }
         });
@@ -138,15 +156,18 @@ public class SettingsSetter extends AppCompatActivity implements View.OnClickLis
         rgUseVideos.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() {
             @Override
             public void onCheckedChanged(RadioGroup group, int checkedId) {
+                View rootView = findViewById(R.id.settingsSetterRoot);
                 if(checkedId == R.id.rbUseVideos) {
-                    settingsSetterLinearLayout.setBackground(null);
+                    rootView.setBackground(null);
+                    videoView.setVisibility(View.VISIBLE);
                     videoView.resume();
                     videoView.start();
                 }
 
                 if(checkedId == R.id.rbUseImages) {
-                    settingsSetterLinearLayout.setBackground(getDrawable(R.drawable.settings_setter_background));
+                    rootView.setBackground(getDrawable(R.drawable.settings_setter_background));
                     videoView.stopPlayback();
+                    videoView.setVisibility(View.GONE);
                 }
             }
         });
@@ -309,12 +330,14 @@ public class SettingsSetter extends AppCompatActivity implements View.OnClickLis
                 saveSettings();
 
             String cameToSettingsFrom = me.getStringExtra("cameToSettingsFrom");
-            if(cameToSettingsFrom.equals("MainActivity"))
+            if("MainActivity".equals(cameToSettingsFrom))
                 me.setClass(SettingsSetter.this, MainActivity.class);
-            if(cameToSettingsFrom.equals("musicMaster"))
+            else if("MusicMaster".equalsIgnoreCase(cameToSettingsFrom))
                 me.setClass(SettingsSetter.this, MusicMaster.class);
-            if(cameToSettingsFrom.equals("UserInfoScreen"))
+            else if("UserInfoScreen".equals(cameToSettingsFrom))
                 me.setClass(SettingsSetter.this, UserInfoScreen.class);
+            else
+                me.setClass(SettingsSetter.this, MainActivity.class);
 
             startActivity(me);
         }
@@ -585,6 +608,7 @@ public class SettingsSetter extends AppCompatActivity implements View.OnClickLis
     }
 
     public void initiateVideoPlayer(){
+        videoView.setAudioFocusRequest(AudioManager.AUDIOFOCUS_NONE);
         Uri uri = Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.settings_setter_video_background);
         videoView.setVideoURI(uri);
 
@@ -610,42 +634,59 @@ public class SettingsSetter extends AppCompatActivity implements View.OnClickLis
     @Override
     protected void onPostResume() {
         super.onPostResume();
-        videoView.resume();
+        View rootView = findViewById(R.id.settingsSetterRoot);
         if(!me.getBooleanExtra("useVideos", true)){
-            settingsSetterLinearLayout.setBackground(getDrawable(R.drawable.settings_setter_background));
+            rootView.setBackground(getDrawable(R.drawable.settings_setter_background));
             videoView.stopPlayback();
+            videoView.setVisibility(View.GONE);
         }
-        else
+        else {
+            rootView.setBackground(null);
+            videoView.setVisibility(View.VISIBLE);
+            videoView.resume();
             videoView.start();
+        }
     }
 
     @Override
     protected void onRestart() {
-        videoView.start();
+        if (me.getBooleanExtra("useVideos", true))
+            videoView.start();
         super.onRestart();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        mediaPlayer.start();
-        if(!me.getBooleanExtra("playMusic", true)){
-            mediaPlayer.stop();
+        if (mediaPlayer != null) {
+            if (me.getBooleanExtra("playMusic", true)) {
+                if (!mediaPlayer.isPlaying())
+                    mediaPlayer.start();
+            } else if (mediaPlayer.isPlaying()) {
+                mediaPlayer.pause();
+            }
         }
     }
 
     @Override
     protected void onPause() {
-        videoView.suspend();
-        mediaPlayer.pause();
+        if (videoView != null)
+            videoView.suspend();
+        if (mediaPlayer != null && mediaPlayer.isPlaying())
+            mediaPlayer.pause();
         super.onPause();
     }
 
     @Override
     protected void onDestroy() {
-        videoView.stopPlayback();
-        mediaPlayer.stop();
-        mediaPlayer.release();
+        if (videoView != null)
+            videoView.stopPlayback();
+        if (mediaPlayer != null) {
+            if (mediaPlayer.isPlaying())
+                mediaPlayer.stop();
+            mediaPlayer.release();
+            mediaPlayer = null;
+        }
         super.onDestroy();
     }
 
@@ -658,14 +699,5 @@ public class SettingsSetter extends AppCompatActivity implements View.OnClickLis
 
         if(viewId == btReturnToRecentActivity.getId())
             returnToRecentActivity();
-    }
-
-    @Override
-    public boolean onKeyDown(int keyCode, KeyEvent event) {
-        if(keyCode == KeyEvent.KEYCODE_BACK){
-            returnToRecentActivity();
-            return true;
-        }
-        return super.onKeyDown(keyCode, event);
     }
 }

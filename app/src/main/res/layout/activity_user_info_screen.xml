@@ -2,6 +2,7 @@
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/userInfoScreenRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     tools:context=".UserInfoScreen">
@@ -16,8 +17,10 @@
         android:layout_alignParentEnd="true" />
 
     <ScrollView
+        android:id="@+id/userInfoScrollView"
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="match_parent"
+        android:clipToPadding="false">
 
         <LinearLayout
             android:id="@+id/userInfoScreenLinearLayout"
@@ -232,10 +235,11 @@
 
             <TextView
                 android:id="@+id/tvPictureNumberOutOf"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="match_parent"
+                app:layout_columnWeight="1"
                 android:textSize="8pt"
-                android:gravity="center|bottom" />
+                android:gravity="center" />
 
             <ImageButton
                 android:id="@+id/ibtNextPicture"

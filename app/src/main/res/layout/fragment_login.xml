@@ -42,7 +42,7 @@
         <CheckBox
             android:id="@+id/cbRememberLoggedUserInLocalDatabase"
             android:layout_width="150pt"
-            android:layout_height="15pt"
+            android:layout_height="wrap_content"
             android:checked="true"
             android:text="Remember user?" />
 

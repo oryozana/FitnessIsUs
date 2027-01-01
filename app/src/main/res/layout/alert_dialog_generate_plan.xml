@@ -1,15 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:gravity="center"
-    android:orientation="vertical">
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:orientation="vertical">
 
     <LinearLayout
         android:id="@+id/generatePlansLinearLayout"
         android:layout_width="160pt"
-        android:layout_height="300pt"
+        android:layout_height="wrap_content"
         android:gravity="center"
         android:orientation="vertical">
 
@@ -60,7 +64,6 @@
             android:id="@+id/sHowActiveAreYou"
             android:layout_width="125pt"
             android:layout_height="wrap_content"
-            android:background="@android:drawable/btn_dropdown"
             android:spinnerMode="dropdown"/>
 
         <TextView
@@ -110,7 +113,7 @@
     <LinearLayout
         android:id="@+id/showPlansLinearLayout"
         android:layout_width="160pt"
-        android:layout_height="260pt"
+        android:layout_height="wrap_content"
         android:orientation="vertical"
         android:visibility="gone"
         android:gravity="center">
@@ -173,9 +176,10 @@
 
             <TextView
                 android:id="@+id/tvPlanNumberOutOf"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:gravity="center|bottom" />
+                app:layout_columnWeight="1"
+                android:gravity="center" />
 
             <ImageButton
                 android:id="@+id/ibtNextPlan"
@@ -195,6 +199,8 @@
             android:id="@+id/btCancelPlan"
             android:layout_width="125pt"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="10pt"
             android:text="Cancel" />
     </LinearLayout>
-</LinearLayout>
+    </LinearLayout>
+</ScrollView>

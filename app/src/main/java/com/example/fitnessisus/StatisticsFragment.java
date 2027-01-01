@@ -111,6 +111,9 @@ public class StatisticsFragment extends Fragment {
     }
 
     public void handleNetworkConnection(){
+        if (User.getCurrentUser() == null || getActivity() == null)
+            return;
+
         ConnectivityManager connectivityManager = (ConnectivityManager) getActivity().getSystemService(Context.CONNECTIVITY_SERVICE);
         NetworkInfo networkInfo = connectivityManager.getActiveNetworkInfo();
         if(networkInfo != null && networkInfo.isConnected()){
@@ -145,6 +148,9 @@ public class StatisticsFragment extends Fragment {
     }
 
     public void updatePieCharts(){
+        if (User.getCurrentUser() == null)
+            return;
+
         if(!User.getCurrentUser().hasPreviousPlans()){
             plan = User.getCurrentUser().getCurrentPlan();
             dailyMenu = DailyMenu.getTodayMenuFromAllDailyMenus(currentDate);
@@ -154,6 +160,8 @@ public class StatisticsFragment extends Fragment {
         }
         else{
             dailyMenu = DailyMenu.getTodayMenu();
+            if (dailyMenu == null)
+                return;
             plan = Plan.receivePlanFromDate(dailyMenu.getDate());
 
             if(dailyMenu.getDate().equals(currentDate))
@@ -164,6 +172,9 @@ public class StatisticsFragment extends Fragment {
             tvInternetMessage.setVisibility(View.VISIBLE);
             tvNoInternetMessage.setVisibility(View.INVISIBLE);
         }
+
+        if (plan == null || dailyMenu == null)
+            return;
 
         tvShowGoal.setText("Your goal is: " + plan.getGoal());
 
@@ -321,10 +332,10 @@ public class StatisticsFragment extends Fragment {
         super.onResume();
 
         IntentFilter networkConnectionFilter = new IntentFilter(ConnectivityManager.CONNECTIVITY_ACTION);
-        getActivity().registerReceiver(networkConnectionReceiver, networkConnectionFilter);
+        ContextCompat.registerReceiver(requireContext(), networkConnectionReceiver, networkConnectionFilter, ContextCompat.RECEIVER_NOT_EXPORTED);
 
         FileAndDatabaseHelper fileAndDatabaseHelper = new FileAndDatabaseHelper(getActivity());
-        if(fileAndDatabaseHelper.hasPrimaryUser()) {
+        if(User.getCurrentUser() != null && fileAndDatabaseHelper.hasPrimaryUser()) {
             if(fileAndDatabaseHelper.getPrimaryUsername().equals(User.getCurrentUser().getUsername()))
                 User.getCurrentUser().setCurrentPlan(fileAndDatabaseHelper.getPrimaryUser().getCurrentPlan());
         }
