@@ -11,6 +11,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 
 import java.util.ArrayList;
+import java.util.Locale;
 
 public class IngredientListAdapter extends ArrayAdapter<Ingredient> {
 
@@ -18,20 +19,40 @@ public class IngredientListAdapter extends ArrayAdapter<Ingredient> {
         super(context, R.layout.list_view_basic_ingredient, ingredients);
     }
 
+    private String formatName(String raw) {
+        if (raw == null || raw.isEmpty())
+            return "";
+        return raw.substring(0, 1).toUpperCase(Locale.getDefault()) + raw.substring(1);
+    }
+
+    private String formatOneDecimal(double val) {
+        double rounded = Math.round(val * 10.0) / 10.0;
+        if (rounded == (long) rounded)
+            return String.valueOf((long) rounded);
+        return String.valueOf(rounded);
+    }
+
     @NonNull
     @Override
     public View getView(int position, View convertView, @NonNull ViewGroup parent){
         Ingredient ingredient = getItem(position);
 
-        convertView = LayoutInflater.from(getContext()).inflate(R.layout.list_view_basic_ingredient, parent, false);
+        if (convertView == null) {
+            convertView = LayoutInflater.from(getContext()).inflate(R.layout.list_view_basic_ingredient, parent, false);
+        }
 
         ImageView civIngredientImage = convertView.findViewById(R.id.civIngredientImage);
         TextView tvIngredientName = convertView.findViewById(R.id.tvListIngredientName);
         TextView tvIngredientDescription = convertView.findViewById(R.id.tvListIngredientDescription);
 
         civIngredientImage.setImageResource(ingredient.getImgId());
-        tvIngredientName.setText(ingredient.getName() + ":");
-        tvIngredientDescription.setText(ingredient.getGrams() + " grams and " + ingredient.getCalories() + " calories.");
+        tvIngredientName.setText(formatName(ingredient.getName()));
+        tvIngredientDescription.setText(
+                Math.round(ingredient.getGrams()) + "g • "
+                        + Math.round(ingredient.getCalories()) + " kcal • P: "
+                        + formatOneDecimal(ingredient.getProteins()) + "g • F: "
+                        + formatOneDecimal(ingredient.getFats()) + "g"
+        );
 
         return convertView;
     }

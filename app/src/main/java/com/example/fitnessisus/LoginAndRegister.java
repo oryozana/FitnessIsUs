@@ -76,7 +76,9 @@ public class LoginAndRegister extends AppCompatActivity {
         }
 
         bottomNavigationView = findViewById(R.id.bnvLoginAndRegister);
-        getSupportFragmentManager().beginTransaction().replace(R.id.loginAndRegisterFragmentHolder, loginFragment).commit();
+        if (savedInstanceState == null || getSupportFragmentManager().findFragmentById(R.id.loginAndRegisterFragmentHolder) == null) {
+            getSupportFragmentManager().beginTransaction().replace(R.id.loginAndRegisterFragmentHolder, loginFragment).commit();
+        }
         bottomNavigationView.setOnItemSelectedListener(new NavigationBarView.OnItemSelectedListener() {
             @Override
             public boolean onNavigationItemSelected(@NonNull MenuItem item) {
@@ -122,20 +124,20 @@ public class LoginAndRegister extends AppCompatActivity {
             AlarmManager alarmManager = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
 
             PendingIntent pendingIntent1 = PendingIntent.getBroadcast(LoginAndRegister.this, requestsCodes[0], after, PendingIntent.FLAG_IMMUTABLE);
-            calendar.set(Calendar.HOUR_OF_DAY, 10);
-            calendar.set(Calendar.MINUTE, 0);
+            calendar.set(Calendar.HOUR_OF_DAY, 9);
+            calendar.set(Calendar.MINUTE, 30);
             calendar.set(Calendar.SECOND,0);
             alarmManager.setRepeating(AlarmManager.RTC_WAKEUP, calendar.getTimeInMillis(), AlarmManager.INTERVAL_DAY, pendingIntent1);
 
             PendingIntent pendingIntent2 = PendingIntent.getBroadcast(LoginAndRegister.this, requestsCodes[1], after, PendingIntent.FLAG_IMMUTABLE);
-            calendar.set(Calendar.HOUR_OF_DAY, 16);
-            calendar.set(Calendar.MINUTE, 30);
+            calendar.set(Calendar.HOUR_OF_DAY, 14);
+            calendar.set(Calendar.MINUTE, 0);
             calendar.set(Calendar.SECOND,0);
             alarmManager.setRepeating(AlarmManager.RTC_WAKEUP, calendar.getTimeInMillis(), AlarmManager.INTERVAL_DAY, pendingIntent2);
 
             PendingIntent pendingIntent3 = PendingIntent.getBroadcast(LoginAndRegister.this, requestsCodes[2], after, PendingIntent.FLAG_IMMUTABLE);
-            calendar.set(Calendar.HOUR_OF_DAY, 22);
-            calendar.set(Calendar.MINUTE, 30);
+            calendar.set(Calendar.HOUR_OF_DAY, 20);
+            calendar.set(Calendar.MINUTE, 0);
             calendar.set(Calendar.SECOND,0);
             alarmManager.setRepeating(AlarmManager.RTC_WAKEUP, calendar.getTimeInMillis(), AlarmManager.INTERVAL_DAY, pendingIntent3);
         }
@@ -175,6 +177,8 @@ public class LoginAndRegister extends AppCompatActivity {
             @Override
             public void onPrepared(MediaPlayer mp) {
                 mp.setLooping(true);
+                mp.setVolume(0f, 0f);
+                mp.setVideoScalingMode(MediaPlayer.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING);
             }
         });
     }

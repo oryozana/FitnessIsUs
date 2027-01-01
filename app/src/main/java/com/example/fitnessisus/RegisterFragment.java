@@ -1,7 +1,10 @@
 package com.example.fitnessisus;
 
+import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import android.util.Patterns;
+import android.view.inputmethod.InputMethodManager;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -188,34 +191,10 @@ public class RegisterFragment extends Fragment implements View.OnClickListener {
             Toast.makeText(getActivity(), "One or more of the fields is empty.", Toast.LENGTH_SHORT).show();
             passTests = false;
         }
-        else{
-            if(!etGetEmail.getText().toString().matches(emailPattern) && passTests){
+        else if (passTests) {
+            String email = etGetEmail.getText().toString().trim();
+            if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
                 Toast.makeText(getActivity(), "Email address not valid.", Toast.LENGTH_SHORT).show();
-                passTests = false;
-            }
-
-            if(etGetEmail.getText().toString().split("@")[0].contains(".") && passTests){
-                Toast.makeText(getActivity(), "Email address should have @ and only then .", Toast.LENGTH_SHORT).show();
-                passTests = false;
-            }
-
-            if(etGetEmail.getText().toString().split("@").length != 2 && passTests){
-                Toast.makeText(getActivity(), "Email address should have only one @ in them.", Toast.LENGTH_SHORT).show();
-                passTests = false;
-            }
-
-            if(etGetEmail.getText().toString().split("\\.").length != 2 && passTests){
-                Toast.makeText(getActivity(), "Email address should have only one . in them.", Toast.LENGTH_SHORT).show();
-                passTests = false;
-            }
-
-            if(!etGetEmail.getText().toString().contains("@") && passTests){
-                Toast.makeText(getActivity(), "Email address should have @ in them.", Toast.LENGTH_SHORT).show();
-                passTests = false;
-            }
-
-            if(!etGetEmail.getText().toString().contains(".") && passTests){
-                Toast.makeText(getActivity(), "Email address should have . in them.", Toast.LENGTH_SHORT).show();
                 passTests = false;
             }
         }
@@ -334,6 +313,9 @@ public class RegisterFragment extends Fragment implements View.OnClickListener {
         EditText etGetAge = (EditText) customAlertDialog.findViewById(R.id.etGetAge);
         EditText etGetHeight = (EditText) customAlertDialog.findViewById(R.id.etGetHeight);
         EditText etGetWeight = (EditText) customAlertDialog.findViewById(R.id.etGetWeight);
+        String startingWeight = etGetStartingWeight.getText().toString().trim();
+        if (!startingWeight.isEmpty())
+            etGetWeight.setText(startingWeight);
         Spinner sHowActiveAreYou = (Spinner) customAlertDialog.findViewById(R.id.sHowActiveAreYou);
         RadioGroup rgChooseGender = (RadioGroup) customAlertDialog.findViewById(R.id.rgChooseGender);
         Button btGeneratePlans = (Button) customAlertDialog.findViewById(R.id.btGeneratePlans);
@@ -381,12 +363,16 @@ public class RegisterFragment extends Fragment implements View.OnClickListener {
                     generatePlansLinearLayout.setVisibility(View.GONE);
                     showPlansLinearLayout.setVisibility(View.VISIBLE);
 
-                    tvPlanName.setText("Name: Lose weight");
-                    tvPlanCalories.setText("Calories: " + loseWeightPlan.getTargetCalories());
-                    tvPlanProteins.setText("Proteins: " + loseWeightPlan.getTargetProteins());
-                    tvPlanFats.setText("Fats: " + loseWeightPlan.getTargetFats());
+                    InputMethodManager imm = (InputMethodManager) requireContext().getSystemService(Context.INPUT_METHOD_SERVICE);
+                    if (imm != null)
+                        imm.hideSoftInputFromWindow(v.getWindowToken(), 0);
 
-                    tvPlanNumberOutOf.setText("Plan number 1 out of " + maxPlansAmount);
+                    tvPlanName.setText("Plan: Lose weight");
+                    tvPlanCalories.setText("Calories: " + Math.round(loseWeightPlan.getTargetCalories()) + " kcal");
+                    tvPlanProteins.setText("Protein: " + Math.round(loseWeightPlan.getTargetProteins()) + " g");
+                    tvPlanFats.setText("Fats: " + Math.round(loseWeightPlan.getTargetFats()) + " g");
+
+                    tvPlanNumberOutOf.setText("Plan 1 of " + maxPlansAmount);
                     ibtPreviousPlan.setVisibility(View.INVISIBLE);
                     ibtNextPlan.setVisibility(View.VISIBLE);
 
@@ -409,12 +395,12 @@ public class RegisterFragment extends Fragment implements View.OnClickListener {
                     if(currentPlanIndex == 3)
                         currentGeneratedPlan = gainWeightPlan;
 
-                    tvPlanName.setText("Name: " + currentGeneratedPlan.getGoal());
-                    tvPlanCalories.setText("Calories: " + currentGeneratedPlan.getTargetCalories());
-                    tvPlanProteins.setText("Proteins: " + currentGeneratedPlan.getTargetProteins());
-                    tvPlanFats.setText("Fats: " + currentGeneratedPlan.getTargetFats());
+                    tvPlanName.setText("Plan: " + currentGeneratedPlan.getGoal());
+                    tvPlanCalories.setText("Calories: " + Math.round(currentGeneratedPlan.getTargetCalories()) + " kcal");
+                    tvPlanProteins.setText("Protein: " + Math.round(currentGeneratedPlan.getTargetProteins()) + " g");
+                    tvPlanFats.setText("Fats: " + Math.round(currentGeneratedPlan.getTargetFats()) + " g");
 
-                    tvPlanNumberOutOf.setText("Plan number " + currentPlanIndex + " out of " + maxPlansAmount);
+                    tvPlanNumberOutOf.setText("Plan " + currentPlanIndex + " of " + maxPlansAmount);
 
                     ibtNextPlan.setVisibility(View.VISIBLE);
                     if(currentPlanIndex == 1)
@@ -436,12 +422,12 @@ public class RegisterFragment extends Fragment implements View.OnClickListener {
                     if(currentPlanIndex == 3)
                         currentGeneratedPlan = gainWeightPlan;
 
-                    tvPlanName.setText("Name: " + currentGeneratedPlan.getGoal());
-                    tvPlanCalories.setText("Calories: " + currentGeneratedPlan.getTargetCalories());
-                    tvPlanProteins.setText("Proteins: " + currentGeneratedPlan.getTargetProteins());
-                    tvPlanFats.setText("Fats: " + currentGeneratedPlan.getTargetFats());
+                    tvPlanName.setText("Plan: " + currentGeneratedPlan.getGoal());
+                    tvPlanCalories.setText("Calories: " + Math.round(currentGeneratedPlan.getTargetCalories()) + " kcal");
+                    tvPlanProteins.setText("Protein: " + Math.round(currentGeneratedPlan.getTargetProteins()) + " g");
+                    tvPlanFats.setText("Fats: " + Math.round(currentGeneratedPlan.getTargetFats()) + " g");
 
-                    tvPlanNumberOutOf.setText("Plan number " + currentPlanIndex + " out of " + maxPlansAmount);
+                    tvPlanNumberOutOf.setText("Plan " + currentPlanIndex + " of " + maxPlansAmount);
 
                     if(1 < currentPlanIndex)
                         ibtPreviousPlan.setVisibility(View.VISIBLE);
@@ -454,10 +440,10 @@ public class RegisterFragment extends Fragment implements View.OnClickListener {
         btChoosePlan.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                Toast.makeText(getActivity(), "The plan to " + currentGeneratedPlan.getGoal() + " chosen successfully !", Toast.LENGTH_SHORT).show();
-                etGetTargetCalories.setText(currentGeneratedPlan.getTargetCalories() + "");
-                etGetTargetProteins.setText(currentGeneratedPlan.getTargetProteins() + "");
-                etGetTargetFats.setText(currentGeneratedPlan.getTargetFats() + "");
+                Toast.makeText(getActivity(), currentGeneratedPlan.getGoal() + " plan selected!", Toast.LENGTH_SHORT).show();
+                etGetTargetCalories.setText(String.valueOf(Math.round(currentGeneratedPlan.getTargetCalories())));
+                etGetTargetProteins.setText(String.valueOf(Math.round(currentGeneratedPlan.getTargetProteins())));
+                etGetTargetFats.setText(String.valueOf(Math.round(currentGeneratedPlan.getTargetFats())));
                 chosenGoal = currentGeneratedPlan.getGoal();
                 ad.cancel();
             }

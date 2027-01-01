@@ -131,7 +131,7 @@ public class Ingredient extends Food {
         new Ingredient("avocado", 2, 14.66, 160);
         new Ingredient("garlic", 6.36, 0.5, 149);
         new Ingredient("purple onion", 0.94, 0.1, 44);
-        new Ingredient("carrot", 0.93, 0.24,1);
+        new Ingredient("carrot", 0.93, 0.24, 41);
         new Ingredient("basil", 3.15, 0.64, 23);
         new Ingredient("red bell pepper", 0.99, 0.3, 31);
         new Ingredient("green bell pepper", 0.86, 0.17, 20);
@@ -144,7 +144,7 @@ public class Ingredient extends Food {
         new Ingredient("summer zucchini", 1.21, 0.18, 16);
         new Ingredient("winter zucchini", 0.95, 0.13, 34);
         new Ingredient("cherry tomato", 0.88, 0.2, 18);
-        new Ingredient("sweat potato", 1.57, 0.05, 86);
+        new Ingredient("sweet potato", 1.57, 0.05, 86);
         new Ingredient("broccoli", 2.82, 0.37, 34);
         new Ingredient("pumpkin", 1, 0.1, 26);
         new Ingredient("thyme", 5.56, 1.68, 101);

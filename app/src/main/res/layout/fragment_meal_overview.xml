@@ -3,107 +3,118 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
     android:gravity="center"
-    android:background="@drawable/ingredient_custom_alert_dialog_background"
+    android:orientation="vertical"
+    android:padding="16dp"
     tools:context=".MealOverviewFragment">
 
-    <TextView
-        android:id="@+id/tvMealOverviewMealName"
-        android:layout_width="150pt"
-        android:layout_height="wrap_content"
-        android:textColor="@color/black"
-        android:textSize="10pt"
-        android:textStyle="bold"
-        android:layout_marginTop="15pt"
-        android:layout_marginBottom="8pt"
-        android:text="Name: " />
-
-    <TextView
-        android:layout_width="150pt"
-        android:layout_height="wrap_content"
-        android:textColor="@color/black"
-        android:textSize="8pt"
-        android:layout_marginTop="5pt"
-        android:text="The meal ingredients: " />
-
-    <ListView
-        android:id="@+id/lvMealOverviewIngredients"
-        android:layout_width="150pt"
-        android:layout_height="85pt"
-        android:layout_marginTop="4pt"
-        android:layout_marginBottom="10pt"/>
-
-    <TextView
-        android:id="@+id/tvMealOverviewMealGrams"
-        android:layout_width="150pt"
-        android:layout_height="wrap_content"
-        android:textColor="@color/black"
-        android:textSize="8pt"
-        android:text="Grams: " />
-
-    <TextView
-        android:id="@+id/tvMealOverviewMealCalories"
-        android:layout_width="150pt"
-        android:layout_height="wrap_content"
-        android:textColor="@color/black"
-        android:textSize="8pt"
-        android:text="Calories: " />
-
-    <TextView
-        android:id="@+id/tvMealOverviewMealProteins"
-        android:layout_width="150pt"
-        android:layout_height="wrap_content"
-        android:textColor="@color/black"
-        android:textSize="8pt"
-        android:text="Proteins: " />
-
-    <TextView
-        android:id="@+id/tvMealOverviewMealFats"
-        android:layout_width="150pt"
-        android:layout_height="wrap_content"
-        android:textColor="@color/black"
-        android:textSize="8pt"
-        android:layout_marginBottom="6pt"
-        android:text="Fats: " />
-
     <LinearLayout
-        android:id="@+id/mealOverviewMealSelectorLinearLayout"
-        android:layout_width="150pt"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="6pt"
-        android:orientation="horizontal"
-        android:layout_gravity="center"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_surface_card"
         android:gravity="center"
-        android:layoutDirection="ltr">
+        android:orientation="vertical"
+        android:padding="16dp">
 
         <TextView
-            android:layout_width="50pt"
+            android:id="@+id/tvMealOverviewMealName"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textColor="@color/black"
-            android:textSize="8pt"
-            android:text="Select meal: " />
+            android:layout_marginBottom="8dp"
+            android:text="Name: "
+            android:textColor="@color/text_primary"
+            android:textSize="20sp"
+            android:textStyle="bold" />
 
-        <Spinner
-            android:id="@+id/sMealOverviewSelectMeal"
-            android:layout_width="100pt"
+        <TextView
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:theme="@style/ThemeOverlay.AppCompat.Light"
-            android:background="@android:drawable/btn_dropdown"
-            android:spinnerMode="dropdown"/>
+            android:layout_marginBottom="6dp"
+            android:text="Ingredients:"
+            android:textColor="@color/text_secondary"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <ListView
+            android:id="@+id/lvMealOverviewIngredients"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginBottom="10dp"
+            android:layout_weight="1"
+            android:divider="@android:color/transparent"
+            android:dividerHeight="8dp" />
+
+        <TextView
+            android:id="@+id/tvMealOverviewMealGrams"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Grams: "
+            android:textColor="@color/text_secondary"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/tvMealOverviewMealCalories"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Calories: "
+            android:textColor="@color/text_primary"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvMealOverviewMealProteins"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Protein: "
+            android:textColor="@color/text_secondary"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/tvMealOverviewMealFats"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="10dp"
+            android:text="Fats: "
+            android:textColor="@color/text_secondary"
+            android:textSize="14sp" />
+
+        <LinearLayout
+            android:id="@+id/mealOverviewMealSelectorLinearLayout"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="10dp"
+            android:gravity="center_vertical"
+            android:layoutDirection="ltr"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="10dp"
+                android:text="Meal:"
+                android:textColor="@color/text_primary"
+                android:textSize="15sp" />
+
+            <Spinner
+                android:id="@+id/sMealOverviewSelectMeal"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:spinnerMode="dropdown" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/btMealOverviewConfirmMeal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="6dp"
+            android:text="Confirm" />
+
+        <Button
+            android:id="@+id/btMealOverviewCancelMeal"
+            style="@style/Widget.FitnessIsUs.Button.Secondary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Cancel" />
     </LinearLayout>
-
-    <Button
-        android:id="@+id/btMealOverviewConfirmMeal"
-        android:layout_width="125pt"
-        android:layout_height="wrap_content"
-        android:text="Confirm" />
-
-    <Button
-        android:id="@+id/btMealOverviewCancelMeal"
-        android:layout_width="125pt"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="15pt"
-        android:text="Cancel" />
-
 </LinearLayout>

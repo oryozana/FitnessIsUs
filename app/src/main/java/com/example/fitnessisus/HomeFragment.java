@@ -144,6 +144,8 @@ public class HomeFragment extends Fragment implements View.OnClickListener {
     @Override
     public void onResume() {
         super.onResume();
+        if (getActivity() instanceof MainActivity)
+            ((MainActivity) getActivity()).updateHomeHeaderVisibility(true);
         updateMealsIfNeeded();
     }
 
@@ -160,9 +162,9 @@ public class HomeFragment extends Fragment implements View.OnClickListener {
         String currentDate = dtf.format(today);
 
         if(todayMenu.getDate().equals(currentDate))
-            tvDailyMenusDates.setText("Today menu is about: Today");
+            tvDailyMenusDates.setText("Today's Meals");
         else
-            tvDailyMenusDates.setText("Today menu is about: " + todayMenu.getDate());
+            tvDailyMenusDates.setText("Meals: " + todayMenu.getDate().replace("_", "/"));
 
         uploadInfoTask = new MainActivity.UploadInfoTask(getActivity());
         uploadInfoTask.execute();
@@ -317,9 +319,37 @@ public class HomeFragment extends Fragment implements View.OnClickListener {
         else
             lvDinnerMeals.setVisibility(View.GONE);
 
-        tvTotalProteinsMain.setText("Total Proteins: " + todayMenu.getTotalProteins() + " .");
-        tvTotalFatsMain.setText("Total Fats: " + todayMenu.getTotalFats() + " .");
-        tvTotalCaloriesMain.setText("Total calories: " + todayMenu.getTotalCalories() + " .");
+        long ateCal = Math.round(todayMenu.getTotalCalories());
+        long atePro = Math.round(todayMenu.getTotalProteins());
+        long ateFat = Math.round(todayMenu.getTotalFats());
+
+        Plan plan = User.getCurrentUser() != null ? Plan.receivePlanFromDate(todayMenu.getDate()) : null;
+        if (plan != null && plan.getTargetCalories() > 0) {
+            long targetCal = Math.round(plan.getTargetCalories());
+            long targetPro = Math.round(plan.getTargetProteins());
+            long targetFat = Math.round(plan.getTargetFats());
+            boolean isBulk = "Gain weight".equalsIgnoreCase(plan.getGoal());
+
+            tvTotalCaloriesMain.setText(formatMacroLine("Calories", ateCal, targetCal, "kcal", isBulk));
+            tvTotalProteinsMain.setText(formatMacroLine("Protein", atePro, targetPro, "g", true));
+            tvTotalFatsMain.setText(formatMacroLine("Fats", ateFat, targetFat, "g", isBulk));
+        } else {
+            tvTotalCaloriesMain.setText("Calories: " + ateCal + " kcal");
+            tvTotalProteinsMain.setText("Protein: " + atePro + " g");
+            tvTotalFatsMain.setText("Fats: " + ateFat + " g");
+        }
+    }
+
+    private String formatMacroLine(String label, long ate, long target, String unit, boolean positiveOnHit) {
+        long diff = target - ate;
+        if (diff >= 0) {
+            return label + ": " + ate + " / " + target + " " + unit + " (" + diff + " left)";
+        }
+        long extra = -diff;
+        if (positiveOnHit) {
+            return label + ": " + ate + " / " + target + " " + unit + " (Goal hit! +" + extra + ")";
+        }
+        return label + ": " + ate + " / " + target + " " + unit + " (+" + extra + " over)";
     }
 
 

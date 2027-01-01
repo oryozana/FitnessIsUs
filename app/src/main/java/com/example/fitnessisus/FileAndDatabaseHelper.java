@@ -70,7 +70,7 @@ public class FileAndDatabaseHelper {
     public void firstInitiateSettings(){
         SharedPreferences sharedPreferences = context.getSharedPreferences("settings", Context.MODE_PRIVATE);
 
-        sharedPreferences.edit().putBoolean("PlayMusic ?: ", true).apply();
+        sharedPreferences.edit().putBoolean("PlayMusic ?: ", false).apply();
         sharedPreferences.edit().putBoolean("UseVideos ?: ", true).apply();
         sharedPreferences.edit().putBoolean("SendNotifications ?: ", true).apply();
         sharedPreferences.edit().putBoolean("ShowDigitalClock ?: ", true).apply();
@@ -106,7 +106,7 @@ public class FileAndDatabaseHelper {
 
     public boolean getPlayMusicStatus(){
         SharedPreferences sharedPreferences = context.getSharedPreferences("settings", Context.MODE_PRIVATE);
-        return sharedPreferences.getBoolean("PlayMusic ?: ", true);
+        return sharedPreferences.getBoolean("PlayMusic ?: ", false);
     }
 
     public boolean getUseVideosStatus(){
@@ -194,9 +194,15 @@ public class FileAndDatabaseHelper {
     }
 
     public boolean isNeedToUpdateWeather(){
-        LocalDateTime updatedAt = LocalDateTime.parse(String.valueOf(getDateOfUpdate()));
-        updatedAt.plusHours(1);
-        return LocalDateTime.now(ZoneId.of("Asia/Jerusalem")).isAfter(updatedAt);
+        String dateStr = getDateOfUpdate();
+        if (dateStr == null || dateStr.isEmpty())
+            return true;
+        try {
+            LocalDateTime updatedAt = LocalDateTime.parse(dateStr).plusHours(1);
+            return LocalDateTime.now(ZoneId.of("Asia/Jerusalem")).isAfter(updatedAt);
+        } catch (Exception e) {
+            return true;
+        }
     }
 
     public boolean hasWeatherConditions(){
@@ -282,7 +288,7 @@ public class FileAndDatabaseHelper {
 
     public void updatePrimaryUserProfilePictureId(int profilePictureId){
         SharedPreferences sharedPreferences = context.getSharedPreferences("primary_user", Context.MODE_PRIVATE);
-        sharedPreferences.edit().putString("DailyMenus: ", profilePictureId + "").apply();
+        sharedPreferences.edit().putString("ProfilePictureId: ", profilePictureId + "").apply();
     }
 
     public User getPrimaryUser(){

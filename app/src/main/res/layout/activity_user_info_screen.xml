@@ -11,10 +11,18 @@
         android:id="@+id/userInfoScreenVideoView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_alignParentTop="true"
-        android:layout_alignParentBottom="true"
         android:layout_alignParentStart="true"
-        android:layout_alignParentEnd="true" />
+        android:layout_alignParentTop="true"
+        android:layout_alignParentEnd="true"
+        android:layout_alignParentBottom="true" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_video_scrim"
+        android:clickable="false"
+        android:focusable="false"
+        android:importantForAccessibility="no" />
 
     <ScrollView
         android:id="@+id/userInfoScrollView"
@@ -27,172 +35,267 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center|top"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:paddingHorizontal="16dp"
+            android:paddingTop="16dp"
+            android:paddingBottom="28dp">
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="15pt"
+                android:layout_marginBottom="16dp"
                 android:gravity="center"
-                android:text="This is your user information: "
-                android:textSize="20pt" />
+                android:shadowColor="#80000000"
+                android:shadowDy="1"
+                android:shadowRadius="4"
+                android:text="Your Profile"
+                android:textColor="@color/text_on_media"
+                android:textSize="24sp"
+                android:textStyle="bold" />
 
-            <ImageView
-                android:id="@+id/ivProfilePicture"
-                android:layout_width="200dp"
-                android:layout_height="200dp"
-                android:adjustViewBounds="true"
-                android:background="@android:color/transparent"
-                android:scaleType="centerInside"
-                tools:srcCompat="@tools:sample/avatars" />
-
-            <TextView
-                android:id="@+id/tvUsernameDisplay"
-                android:layout_width="150pt"
+            <!-- Profile card -->
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_margin="2pt"
-                android:textSize="10pt"
-                android:textStyle="bold"
-                android:gravity="center" />
-
-            <TextView
-                android:layout_width="150pt"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="15pt"
+                android:layout_marginBottom="14dp"
+                android:background="@drawable/bg_surface_card"
                 android:gravity="center"
-                android:textStyle="bold"
-                android:text="You can change your profile picture by pressing here: "
-                android:textSize="9pt" />
+                android:orientation="vertical"
+                android:padding="16dp">
 
-            <Button
-                android:id="@+id/btSendToProfilePictureSelection"
-                android:layout_width="125pt"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10pt"
-                android:text="Change picture" />
+                <de.hdodenhof.circleimageview.CircleImageView
+                    android:id="@+id/ivProfilePicture"
+                    android:layout_width="136dp"
+                    android:layout_height="136dp"
+                    android:layout_marginBottom="10dp"
+                    app:civ_border_color="@color/brand_primary"
+                    app:civ_border_width="2dp"
+                    tools:src="@drawable/user_picture_1" />
 
-            <TextView
-                android:layout_width="150pt"
+                <TextView
+                    android:id="@+id/tvUsernameDisplay"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:textColor="@color/text_primary"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvCurrentPlanSummary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:layout_marginBottom="12dp"
+                    android:gravity="center"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="14sp" />
+
+                <Button
+                    android:id="@+id/btSendToProfilePictureSelection"
+                    style="@style/Widget.FitnessIsUs.Button.Secondary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Change picture" />
+            </LinearLayout>
+
+            <!-- Change password card -->
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="15pt"
-                android:layout_marginBottom="15pt"
+                android:layout_marginBottom="14dp"
+                android:background="@drawable/bg_surface_card"
                 android:gravity="center"
-                android:textStyle="bold"
-                android:text="You can change your password here: "
-                android:textSize="9pt" />
+                android:orientation="vertical"
+                android:padding="16dp">
 
-            <EditText
-                android:id="@+id/etGetOldPassword"
-                android:layout_width="125pt"
-                android:layout_height="wrap_content"
-                android:ems="10"
-                android:hint="Enter old password: "
-                android:inputType="textPersonName" />
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
+                    android:text="Change password"
+                    android:textColor="@color/text_primary"
+                    android:textSize="17sp"
+                    android:textStyle="bold" />
 
-            <EditText
-                android:id="@+id/etGetNewPassword"
-                android:layout_width="125pt"
-                android:layout_height="wrap_content"
-                android:ems="10"
-                android:hint="Enter new password: "
-                android:inputType="textPersonName" />
+                <EditText
+                    android:id="@+id/etGetOldPassword"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:background="@drawable/bg_input_field"
+                    android:ems="10"
+                    android:hint="Current password"
+                    android:inputType="textPassword"
+                    android:textColor="@color/text_primary"
+                    android:textColorHint="@color/text_hint" />
 
-            <Button
-                android:id="@+id/btChangePassword"
-                android:layout_width="125pt"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10pt"
-                android:text="Change password" />
+                <EditText
+                    android:id="@+id/etGetNewPassword"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="12dp"
+                    android:background="@drawable/bg_input_field"
+                    android:ems="10"
+                    android:hint="New password"
+                    android:inputType="textPassword"
+                    android:textColor="@color/text_primary"
+                    android:textColorHint="@color/text_hint" />
 
-            <TextView
-                android:layout_width="150pt"
+                <Button
+                    android:id="@+id/btChangePassword"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Change password" />
+            </LinearLayout>
+
+            <!-- Nutrition plan card -->
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="15pt"
-                android:layout_marginBottom="15pt"
+                android:layout_marginBottom="14dp"
+                android:background="@drawable/bg_surface_card"
                 android:gravity="center"
-                android:textStyle="bold"
-                android:text="You can change your plan here: "
-                android:textSize="9pt" />
+                android:orientation="vertical"
+                android:padding="16dp">
 
-            <EditText
-                android:id="@+id/etGetNewTargetCalories"
-                android:layout_width="125pt"
-                android:layout_height="wrap_content"
-                android:ems="10"
-                android:hint="Enter your target calories: "
-                android:maxLength="7"
-                android:inputType="numberDecimal" />
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
+                    android:text="Update nutrition plan"
+                    android:textColor="@color/text_primary"
+                    android:textSize="17sp"
+                    android:textStyle="bold" />
 
-            <EditText
-                android:id="@+id/etGetNewTargetProteins"
-                android:layout_width="125pt"
-                android:layout_height="wrap_content"
-                android:ems="10"
-                android:hint="Enter your target proteins: "
-                android:maxLength="7"
-                android:inputType="numberDecimal" />
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="4dp"
+                    android:text="Calories (kcal)"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="13sp" />
 
-            <EditText
-                android:id="@+id/etGetNewTargetFats"
-                android:layout_width="125pt"
-                android:layout_height="wrap_content"
-                android:ems="10"
-                android:hint="Enter your target fats: "
-                android:maxLength="7"
-                android:inputType="numberDecimal" />
+                <EditText
+                    android:id="@+id/etGetNewTargetCalories"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:background="@drawable/bg_input_field"
+                    android:ems="10"
+                    android:hint="Target calories (kcal)"
+                    android:inputType="numberDecimal"
+                    android:maxLength="7"
+                    android:textColor="@color/text_primary"
+                    android:textColorHint="@color/text_hint" />
 
-            <Button
-                android:id="@+id/btGetHelpCreatingANewPlan"
-                android:layout_width="125pt"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4pt"
-                android:text="Get help creating a plan" />
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="4dp"
+                    android:text="Protein (g)"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="13sp" />
 
-            <Button
-                android:id="@+id/btUpdatePlan"
-                android:layout_width="125pt"
-                android:layout_height="wrap_content"
-                android:text="Update plan" />
+                <EditText
+                    android:id="@+id/etGetNewTargetProteins"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:background="@drawable/bg_input_field"
+                    android:ems="10"
+                    android:hint="Target protein (g)"
+                    android:inputType="numberDecimal"
+                    android:maxLength="7"
+                    android:textColor="@color/text_primary"
+                    android:textColorHint="@color/text_hint" />
 
-            <TextView
-                android:layout_width="150pt"
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="4dp"
+                    android:text="Fats (g)"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="13sp" />
+
+                <EditText
+                    android:id="@+id/etGetNewTargetFats"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="12dp"
+                    android:background="@drawable/bg_input_field"
+                    android:ems="10"
+                    android:hint="Target fats (g)"
+                    android:inputType="numberDecimal"
+                    android:maxLength="7"
+                    android:textColor="@color/text_primary"
+                    android:textColorHint="@color/text_hint" />
+
+                <Button
+                    android:id="@+id/btGetHelpCreatingANewPlan"
+                    style="@style/Widget.FitnessIsUs.Button.Secondary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:text="Get help creating a plan" />
+
+                <Button
+                    android:id="@+id/btUpdatePlan"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Update plan" />
+            </LinearLayout>
+
+            <!-- Account actions card -->
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="15pt"
-                android:layout_marginBottom="15pt"
+                android:background="@drawable/bg_surface_card"
                 android:gravity="center"
-                android:textStyle="bold"
-                android:text="More options:"
-                android:textSize="9pt" />
+                android:orientation="vertical"
+                android:padding="16dp">
 
-            <Button
-                android:id="@+id/btSetPrimaryUser"
-                android:layout_width="125pt"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="2pt"
-                android:text="Set primary user" />
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
+                    android:text="Account options"
+                    android:textColor="@color/text_primary"
+                    android:textSize="17sp"
+                    android:textStyle="bold" />
 
-            <Button
-                android:id="@+id/btRemovePrimaryUser"
-                android:layout_width="125pt"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="2pt"
-                android:visibility="gone"
-                android:text="Remove primary user" />
+                <Button
+                    android:id="@+id/btSetPrimaryUser"
+                    style="@style/Widget.FitnessIsUs.Button.Secondary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:text="Set primary user" />
 
-            <Button
-                android:id="@+id/btLogoutUser"
-                android:layout_width="125pt"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="2pt"
-                android:text="Logout" />
+                <Button
+                    android:id="@+id/btRemovePrimaryUser"
+                    style="@style/Widget.FitnessIsUs.Button.Secondary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:text="Remove primary user"
+                    android:visibility="gone" />
 
-            <Button
-                android:id="@+id/btDeleteUser"
-                android:layout_width="125pt"
-                android:layout_height="wrap_content"
-                android:textColor="@color/normal_red_color_for_warnings"
-                android:text="Delete user" />
+                <Button
+                    android:id="@+id/btLogoutUser"
+                    style="@style/Widget.FitnessIsUs.Button.Secondary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:text="Logout" />
 
+                <Button
+                    android:id="@+id/btDeleteUser"
+                    style="@style/Widget.FitnessIsUs.Button.Danger"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Delete user" />
+            </LinearLayout>
         </LinearLayout>
     </ScrollView>
 
@@ -200,76 +303,92 @@
         android:id="@+id/profilePictureSelectionLinearLayout"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:gravity="center"
         android:orientation="vertical"
-        android:visibility="gone"
-        android:gravity="center">
+        android:padding="16dp"
+        android:visibility="gone">
 
-        <TextView
-            android:layout_width="150pt"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textSize="10pt"
-            android:textStyle="bold"
+            android:background="@drawable/bg_surface_card"
             android:gravity="center"
-            android:text="You can choose a profile picture from the selection below: " />
-
-        <ImageView
-            android:id="@+id/ivProfilePictureSelector"
-            android:layout_width="300dp"
-            android:layout_height="300dp"
-            android:layout_marginTop="20pt"
-            android:layout_marginBottom="20pt"/>
-
-        <androidx.gridlayout.widget.GridLayout
-            android:layout_width="160pt"
-            android:layout_height="wrap_content"
-            app:orientation="horizontal"
-            android:layoutDirection="ltr">
-
-            <ImageButton
-                android:id="@+id/ibtPreviousPicture"
-                android:layout_width="25pt"
-                android:layout_height="wrap_content"
-                app:srcCompat="@drawable/ic_previous_arrow_icon"
-                android:visibility="invisible"
-                android:layoutDirection="ltr"/>
+            android:orientation="vertical"
+            android:padding="20dp">
 
             <TextView
-                android:id="@+id/tvPictureNumberOutOf"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                app:layout_columnWeight="1"
-                android:textSize="8pt"
-                android:gravity="center" />
-
-            <ImageButton
-                android:id="@+id/ibtNextPicture"
-                android:layout_width="25pt"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:srcCompat="@drawable/ic_next_arrow_icon"
-                android:layoutDirection="ltr"/>
+                android:gravity="center"
+                android:text="Choose a profile picture"
+                android:textColor="@color/text_primary"
+                android:textSize="19sp"
+                android:textStyle="bold" />
 
-        </androidx.gridlayout.widget.GridLayout>
+            <de.hdodenhof.circleimageview.CircleImageView
+                android:id="@+id/ivProfilePictureSelector"
+                android:layout_width="210dp"
+                android:layout_height="210dp"
+                android:layout_marginVertical="20dp"
+                app:civ_border_color="@color/brand_primary"
+                app:civ_border_width="2dp" />
 
-        <Button
-            android:id="@+id/btChoseProfilePicture"
-            android:layout_width="125pt"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="15pt"
-            android:text="Choose this one" />
+            <androidx.gridlayout.widget.GridLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layoutDirection="ltr"
+                app:orientation="horizontal">
 
-        <Button
-            android:id="@+id/btCancelProfilePictureSelection"
-            android:layout_width="125pt"
-            android:layout_height="wrap_content"
-            android:text="Cancel" />
+                <ImageButton
+                    android:id="@+id/ibtPreviousPicture"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="@drawable/bg_input_field"
+                    android:layoutDirection="ltr"
+                    android:visibility="invisible"
+                    app:srcCompat="@drawable/ic_previous_arrow_icon" />
 
-        <TextView
-            android:id="@+id/tvNoInternetConnectionToChangePictureMessage"
-            android:layout_width="150pt"
-            android:layout_height="wrap_content"
-            android:textSize="6pt"
-            android:layout_marginTop="6pt"
-            android:textColor="@color/normal_red_color_for_warnings"
-            android:gravity="center" />
+                <TextView
+                    android:id="@+id/tvPictureNumberOutOf"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:gravity="center"
+                    android:textColor="@color/text_primary"
+                    android:textSize="15sp"
+                    app:layout_columnWeight="1" />
+
+                <ImageButton
+                    android:id="@+id/ibtNextPicture"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="@drawable/bg_input_field"
+                    android:layoutDirection="ltr"
+                    app:srcCompat="@drawable/ic_next_arrow_icon" />
+            </androidx.gridlayout.widget.GridLayout>
+
+            <Button
+                android:id="@+id/btChoseProfilePicture"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:layout_marginBottom="8dp"
+                android:text="Choose this one" />
+
+            <Button
+                android:id="@+id/btCancelProfilePictureSelection"
+                style="@style/Widget.FitnessIsUs.Button.Secondary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Cancel" />
+
+            <TextView
+                android:id="@+id/tvNoInternetConnectionToChangePictureMessage"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center"
+                android:textColor="@color/normal_red_color_for_warnings"
+                android:textSize="13sp" />
+        </LinearLayout>
     </LinearLayout>
 </RelativeLayout>

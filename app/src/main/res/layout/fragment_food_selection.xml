@@ -3,74 +3,84 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
     android:gravity="center"
+    android:orientation="vertical"
     tools:context=".FoodSelectionFragment">
 
     <LinearLayout
         android:id="@+id/loadingWorldSavedCustomMealsLinearLayout"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:gravity="center"
         android:orientation="vertical"
-        android:visibility="gone"
-        android:gravity="center">
+        android:visibility="gone">
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textSize="20pt"
+            android:layout_marginBottom="16dp"
             android:gravity="center"
-            android:layout_marginBottom="10pt"
-            android:text="Loading..." />
+            android:text="Loading..."
+            android:textColor="@color/text_on_media"
+            android:textSize="22sp"
+            android:textStyle="bold" />
 
         <ProgressBar
             style="?android:attr/progressBarStyle"
-            android:layout_width="150pt"
-            android:layout_height="150pt" />
+            android:layout_width="72dp"
+            android:layout_height="72dp" />
     </LinearLayout>
 
     <LinearLayout
         android:id="@+id/foodSelectionLinearLayout"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:gravity="center"
         android:orientation="vertical"
-        android:gravity="center">
+        android:paddingHorizontal="16dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="10dp">
 
         <TextView
-            android:layout_width="150pt"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6pt"
-            android:layout_marginBottom="12pt"
-            android:text="Choose your food, from the options below:"
-            android:textColor="@color/white"
-            android:textStyle="bold"
+            android:layout_marginBottom="10dp"
             android:gravity="center"
-            android:textSize="12pt" />
+            android:shadowColor="#80000000"
+            android:shadowDy="1"
+            android:shadowRadius="4"
+            android:text="Choose your food"
+            android:textColor="@color/text_on_media"
+            android:textSize="22sp"
+            android:textStyle="bold" />
 
         <EditText
             android:id="@+id/etFilterFood"
-            android:layout_width="150pt"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="10dp"
+            android:background="@drawable/bg_input_field"
             android:ems="10"
-            android:hint="You can search here: "
-            android:inputType="textPersonName" />
+            android:hint="Search foods..."
+            android:inputType="textPersonName"
+            android:textColor="@color/text_primary"
+            android:textColorHint="@color/text_hint" />
 
         <ListView
             android:id="@+id/listViewFood"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:layout_marginTop="5pt"/>
+            android:clipToPadding="false"
+            android:divider="@android:color/transparent"
+            android:dividerHeight="8dp"
+            android:paddingBottom="6dp" />
 
         <Button
             android:id="@+id/btSwitchBetweenLocalAndGlobalFood"
-            android:layout_width="125pt"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10pt"
-            android:layout_marginLeft="15pt"
-            android:layout_marginRight="15pt"
-            android:layout_marginBottom="2pt"
-            android:text="Choose from Internet" />
+            android:layout_marginTop="8dp"
+            android:text="Choose from internet" />
     </LinearLayout>
-
 </LinearLayout>

@@ -2,205 +2,240 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content">
+    android:layout_height="wrap_content"
+    android:background="@color/surface_card_solid">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center"
-        android:orientation="vertical">
-
-    <LinearLayout
-        android:id="@+id/generatePlansLinearLayout"
-        android:layout_width="160pt"
-        android:layout_height="wrap_content"
-        android:gravity="center"
-        android:orientation="vertical">
-
-        <TextView
-            android:layout_width="125pt"
-            android:layout_height="wrap_content"
-            android:textSize="8pt"
-            android:layout_marginTop="10pt"
-            android:layout_marginBottom="4pt"
-            android:text="In order to generate plans, enter the following info: " />
-
-        <EditText
-            android:id="@+id/etGetAge"
-            android:layout_width="125pt"
-            android:layout_height="wrap_content"
-            android:ems="10"
-            android:inputType="number"
-            android:maxLength="3"
-            android:hint="Enter your age: " />
-
-        <EditText
-            android:id="@+id/etGetHeight"
-            android:layout_width="125pt"
-            android:layout_height="wrap_content"
-            android:ems="10"
-            android:inputType="number"
-            android:maxLength="3"
-            android:hint="Enter your height (cm): " />
-
-        <EditText
-            android:id="@+id/etGetWeight"
-            android:layout_width="125pt"
-            android:layout_height="wrap_content"
-            android:ems="10"
-            android:inputType="number"
-            android:maxLength="3"
-            android:hint="Enter your weight (kg): " />
-
-        <TextView
-            android:layout_width="125pt"
-            android:layout_height="wrap_content"
-            android:textSize="8pt"
-            android:layout_marginTop="8pt"
-            android:layout_marginBottom="3pt"
-            android:text="Select how active are you: " />
-
-        <Spinner
-            android:id="@+id/sHowActiveAreYou"
-            android:layout_width="125pt"
-            android:layout_height="wrap_content"
-            android:spinnerMode="dropdown"/>
-
-        <TextView
-            android:layout_width="125pt"
-            android:layout_height="wrap_content"
-            android:textSize="8pt"
-            android:layout_marginTop="8pt"
-            android:layout_marginBottom="3pt"
-            android:text="Select your gender: " />
-
-        <RadioGroup
-            android:id="@+id/rgChooseGender"
-            android:layout_width="125pt"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="6pt">
-
-            <RadioButton
-                android:id="@+id/rbChooseMale"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:checked="true"
-                android:text="Male" />
-
-            <RadioButton
-                android:id="@+id/rbChooseFemale"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Female" />
-        </RadioGroup>
-
-        <TextView
-            android:layout_width="125pt"
-            android:layout_height="wrap_content"
-            android:textSize="5pt"
-            android:layout_marginTop="2pt"
-            android:layout_marginBottom="2pt"
-            android:text="* This information will not be saved." />
-
-        <Button
-            android:id="@+id/btGeneratePlans"
-            android:layout_width="125pt"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="10pt"
-            android:text="Generate plans" />
-    </LinearLayout>
-
-    <LinearLayout
-        android:id="@+id/showPlansLinearLayout"
-        android:layout_width="160pt"
-        android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:visibility="gone"
-        android:gravity="center">
+        android:padding="20dp">
 
-        <TextView
-            android:layout_width="125pt"
+        <LinearLayout
+            android:id="@+id/generatePlansLinearLayout"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textSize="8pt"
-            android:layout_marginTop="10pt"
-            android:layout_marginBottom="6pt"
-            android:text="Here are some plans just for you: " />
-
-        <ImageView
-            android:layout_width="125pt"
-            android:layout_height="75pt"
-            android:src="@drawable/diet_plan_background" />
-
-        <TextView
-            android:id="@+id/tvPlanName"
-            android:layout_width="125pt"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6pt"
-            android:textStyle="bold"
-            android:text="Name: " />
-
-        <TextView
-            android:id="@+id/tvPlanCalories"
-            android:layout_width="125pt"
-            android:layout_height="wrap_content"
-            android:text="Calories: " />
-
-        <TextView
-            android:id="@+id/tvPlanProteins"
-            android:layout_width="125pt"
-            android:layout_height="wrap_content"
-            android:text="Proteins: " />
-
-        <TextView
-            android:id="@+id/tvPlanFats"
-            android:layout_width="125pt"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="6pt"
-            android:text="Fats: " />
-
-        <androidx.gridlayout.widget.GridLayout
-            android:layout_width="125pt"
-            android:layout_height="wrap_content"
-            app:orientation="horizontal"
-            android:layout_marginTop="6pt"
-            android:layout_marginBottom="6pt"
-            android:layoutDirection="ltr">
-
-            <ImageButton
-                android:id="@+id/ibtPreviousPlan"
-                android:layout_width="25pt"
-                android:layout_height="wrap_content"
-                app:srcCompat="@drawable/ic_previous_arrow_icon"
-                android:visibility="invisible"
-                android:layoutDirection="ltr"/>
+            android:gravity="center"
+            android:orientation="vertical">
 
             <TextView
-                android:id="@+id/tvPlanNumberOutOf"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                app:layout_columnWeight="1"
-                android:gravity="center" />
-
-            <ImageButton
-                android:id="@+id/ibtNextPlan"
-                android:layout_width="25pt"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:srcCompat="@drawable/ic_next_arrow_icon"
-                android:layoutDirection="ltr"/>
-        </androidx.gridlayout.widget.GridLayout>
+                android:layout_marginBottom="12dp"
+                android:text="Enter your details to generate nutrition plans:"
+                android:textColor="@color/text_primary"
+                android:textSize="17sp"
+                android:textStyle="bold" />
 
-        <Button
-            android:id="@+id/btChoosePlan"
-            android:layout_width="125pt"
-            android:layout_height="wrap_content"
-            android:text="Choose this plan" />
+            <EditText
+                android:id="@+id/etGetAge"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:background="@drawable/bg_input_field"
+                android:ems="10"
+                android:hint="Age"
+                android:inputType="number"
+                android:maxLength="3"
+                android:textColor="@color/text_primary"
+                android:textColorHint="@color/text_hint" />
 
-        <Button
-            android:id="@+id/btCancelPlan"
-            android:layout_width="125pt"
+            <EditText
+                android:id="@+id/etGetHeight"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:background="@drawable/bg_input_field"
+                android:ems="10"
+                android:hint="Height (cm)"
+                android:inputType="number"
+                android:maxLength="3"
+                android:textColor="@color/text_primary"
+                android:textColorHint="@color/text_hint" />
+
+            <EditText
+                android:id="@+id/etGetWeight"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:background="@drawable/bg_input_field"
+                android:ems="10"
+                android:hint="Weight (kg)"
+                android:inputType="numberDecimal"
+                android:maxLength="5"
+                android:textColor="@color/text_primary"
+                android:textColorHint="@color/text_hint" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="4dp"
+                android:text="How active are you?"
+                android:textColor="@color/text_primary"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <Spinner
+                android:id="@+id/sHowActiveAreYou"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:spinnerMode="dropdown" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="4dp"
+                android:text="Gender"
+                android:textColor="@color/text_primary"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <RadioGroup
+                android:id="@+id/rgChooseGender"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp">
+
+                <RadioButton
+                    android:id="@+id/rbChooseMale"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:checked="true"
+                    android:text="Male"
+                    android:textColor="@color/text_primary" />
+
+                <RadioButton
+                    android:id="@+id/rbChooseFemale"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Female"
+                    android:textColor="@color/text_primary" />
+            </RadioGroup>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="10dp"
+                android:text="* This information will not be saved."
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btGeneratePlans"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Generate plans" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/showPlansLinearLayout"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="10pt"
-            android:text="Cancel" />
-    </LinearLayout>
+            android:gravity="center"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="10dp"
+                android:gravity="center"
+                android:text="Recommended plans for you"
+                android:textColor="@color/text_primary"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <ImageView
+                android:layout_width="220dp"
+                android:layout_height="120dp"
+                android:layout_marginBottom="12dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/diet_plan_background" />
+
+            <TextView
+                android:id="@+id/tvPlanName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="4dp"
+                android:text="Plan: "
+                android:textColor="@color/text_primary"
+                android:textSize="17sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvPlanCalories"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Calories: "
+                android:textColor="@color/text_secondary"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/tvPlanProteins"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Protein: "
+                android:textColor="@color/text_secondary"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/tvPlanFats"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:text="Fats: "
+                android:textColor="@color/text_secondary"
+                android:textSize="15sp" />
+
+            <androidx.gridlayout.widget.GridLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="14dp"
+                android:layoutDirection="ltr"
+                app:orientation="horizontal">
+
+                <ImageButton
+                    android:id="@+id/ibtPreviousPlan"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="@drawable/bg_input_field"
+                    android:layoutDirection="ltr"
+                    android:visibility="invisible"
+                    app:srcCompat="@drawable/ic_previous_arrow_icon" />
+
+                <TextView
+                    android:id="@+id/tvPlanNumberOutOf"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:gravity="center"
+                    android:textColor="@color/text_primary"
+                    android:textSize="14sp"
+                    app:layout_columnWeight="1" />
+
+                <ImageButton
+                    android:id="@+id/ibtNextPlan"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="@drawable/bg_input_field"
+                    android:layoutDirection="ltr"
+                    app:srcCompat="@drawable/ic_next_arrow_icon" />
+            </androidx.gridlayout.widget.GridLayout>
+
+            <Button
+                android:id="@+id/btChoosePlan"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:text="Choose this plan" />
+
+            <Button
+                android:id="@+id/btCancelPlan"
+                style="@style/Widget.FitnessIsUs.Button.Secondary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Cancel" />
+        </LinearLayout>
     </LinearLayout>
 </ScrollView>

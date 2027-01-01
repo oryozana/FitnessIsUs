@@ -56,7 +56,7 @@ public class CustomMealsFragment extends Fragment implements View.OnClickListene
     LinearLayout customMealsAdditionsLinearLayout;
     ListView lvCustomMealIngredients;
     ImageButton ibtAddIngredient;
-    TextView tvCustomSelection;
+    TextView tvCustomSelection, tvCustomMealSummary;
     EditText etCustomMeal;
 
     IngredientListAdapter customMealIngredientsAdapter, codeMealIngredientsAdapter;
@@ -120,6 +120,7 @@ public class CustomMealsFragment extends Fragment implements View.OnClickListene
         ibtAddIngredient.setOnClickListener(this);
 
         tvCustomSelection = (TextView) view.findViewById(R.id.tvCustomSelection);
+        tvCustomMealSummary = (TextView) view.findViewById(R.id.tvCustomMealSummary);
 
         customMealsAdditionsLinearLayout = (LinearLayout) view.findViewById(R.id.customMealsAdditionsLinearLayout);
 
@@ -155,6 +156,8 @@ public class CustomMealsFragment extends Fragment implements View.OnClickListene
         if(customMeal != null)
             ingredients = customMeal.getNeededIngredientsForMeal();
 
+        updateCustomMealSummary();
+
         customMealIngredientsAdapter = new IngredientListAdapter(getActivity(), ingredients);
         lvCustomMealIngredients.setAdapter(customMealIngredientsAdapter);
 
@@ -182,6 +185,7 @@ public class CustomMealsFragment extends Fragment implements View.OnClickListene
         isCustomSelection = !isCustomSelection;
         if(isCustomSelection){
             customMealsAdditionsLinearLayout.setVisibility(View.GONE);
+            tvCustomMealSummary.setVisibility(View.GONE);
             btSaveCustomMeal.setVisibility(View.GONE);
             btShowMealInfo.setVisibility(View.GONE);
             btSendToCustomSelection.setText("Create new custom meal");
@@ -196,6 +200,7 @@ public class CustomMealsFragment extends Fragment implements View.OnClickListene
                 customMeal = new Meal("");
 
             customMealsAdditionsLinearLayout.setVisibility(View.VISIBLE);
+            tvCustomMealSummary.setVisibility(View.VISIBLE);
             btSaveCustomMeal.setVisibility(View.VISIBLE);
             btShowMealInfo.setVisibility(View.VISIBLE);
             btSendToCustomSelection.setText("Choose from saved");
@@ -206,6 +211,20 @@ public class CustomMealsFragment extends Fragment implements View.OnClickListene
                 etCustomMeal.setText(customMeal.getName());
 
             setIngredientsAdapters();
+        }
+    }
+
+    private void updateCustomMealSummary() {
+        if (tvCustomMealSummary == null)
+            return;
+        if (customMeal == null || customMeal.getNeededIngredientsForMeal().isEmpty()) {
+            tvCustomMealSummary.setText("Tap + to add ingredients");
+        } else {
+            tvCustomMealSummary.setText(
+                    "Total: " + Math.round(customMeal.getCalories()) + " kcal • "
+                            + Math.round(customMeal.getProteins()) + "g P • "
+                            + Math.round(customMeal.getFats()) + "g F"
+            );
         }
     }
 
@@ -681,11 +700,11 @@ public class CustomMealsFragment extends Fragment implements View.OnClickListene
 
                                                 Ingredient tmpIngredient;
                                                 String ingredientName;
-                                                int ingredientGrams;
+                                                double ingredientGrams;
 
                                                 for (int i = 0; i < customMealIngredients.getChildrenCount(); i++) {
                                                     ingredientName = (customMealIngredients.child(i + "").child("name").getValue().toString());
-                                                    ingredientGrams = Integer.parseInt((customMealIngredients.child(i + "").child("grams").getValue().toString()));
+                                                    ingredientGrams = Double.parseDouble((customMealIngredients.child(i + "").child("grams").getValue().toString()));
 
                                                     tmpIngredient = new Ingredient(Ingredient.getIngredientByName(ingredientName), ingredientGrams);
                                                     codeMeal.addNeededIngredientForMeal(getActivity(), tmpIngredient, "");
@@ -1072,7 +1091,6 @@ public class CustomMealsFragment extends Fragment implements View.OnClickListene
             osw = new OutputStreamWriter(fos);
             bw = new BufferedWriter(osw);
 
-            Toast.makeText(getActivity(), "here: " + codeMeal.getName(), Toast.LENGTH_SHORT).show();
             bw.write(codeMeal.getName() + "\n");
 
             bw.close();

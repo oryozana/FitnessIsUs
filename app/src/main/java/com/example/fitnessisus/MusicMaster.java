@@ -41,7 +41,7 @@ public class MusicMaster extends AppCompatActivity implements View.OnClickListen
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        EdgeToEdgeHelper.setup(this);
+        EdgeToEdgeHelper.setup(this, true);
         setContentView(R.layout.activity_music_master);
         EdgeToEdgeHelper.applyStatusBarColor(this);
         EdgeToEdgeHelper.applyAllInsets(this, findViewById(R.id.musicMasterScrollView));
@@ -159,6 +159,8 @@ public class MusicMaster extends AppCompatActivity implements View.OnClickListen
             @Override
             public void onPrepared(MediaPlayer mp) {
                 mp.setLooping(true);
+                mp.setVolume(0f, 0f);
+                mp.setVideoScalingMode(MediaPlayer.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING);
             }
         });
     }
