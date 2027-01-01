@@ -1,253 +1,280 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:orientation="vertical"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:gravity="center">
+    android:layout_height="wrap_content"
+    android:background="@color/surface_card_solid"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="20dp">
 
     <LinearLayout
         android:id="@+id/enterCodeLinearLayout"
-        android:layout_width="160pt"
-        android:layout_height="140pt"
-        android:orientation="vertical"
-        android:gravity="center">
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:orientation="vertical">
 
         <TextView
-            android:layout_width="125pt"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
             android:gravity="center"
-            android:textSize="16pt"
-            android:layout_marginBottom="10pt"
-            android:text="Enter the recipe code here:"/>
+            android:text="Enter recipe code"
+            android:textColor="@color/text_primary"
+            android:textSize="19sp"
+            android:textStyle="bold" />
 
         <EditText
             android:id="@+id/etEnterCode"
-            android:layout_width="125pt"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="6dp"
+            android:background="@drawable/bg_input_field"
+            android:hint="Recipe code"
             android:inputType="textPersonName"
-            android:hint="Code: " />
+            android:textColor="@color/text_primary"
+            android:textColorHint="@color/text_hint"
+            android:textSize="15sp" />
 
         <TextView
-            android:layout_width="125pt"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textSize="6pt"
-            android:layout_marginTop="4pt"
-            android:text="*You will have control of what to do with the meal from the code." />
+            android:layout_marginBottom="14dp"
+            android:text="You can save the imported meal or log it for a single use."
+            android:textColor="@color/text_secondary"
+            android:textSize="13sp" />
 
         <Button
             android:id="@+id/btTestEnteredCode"
-            android:layout_width="125pt"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10pt"
             android:text="Continue" />
     </LinearLayout>
 
     <LinearLayout
         android:id="@+id/showCodeMealLinearLayout"
-        android:layout_width="160pt"
-        android:layout_height="225pt"
-        android:orientation="vertical"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
         android:gravity="center"
+        android:orientation="vertical"
         android:visibility="gone">
 
         <TextView
-            android:layout_width="125pt"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="6dp"
             android:gravity="center"
-            android:textSize="16pt"
-            android:layout_margin="10pt"
-            android:text="The meal has found !"/>
+            android:text="Meal found!"
+            android:textColor="@color/text_primary"
+            android:textSize="19sp"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/tvShowCodeMealName"
-            android:layout_width="125pt"
-            android:textSize="10pt"
-            android:layout_marginTop="4pt"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="10dp"
             android:gravity="center"
-            android:layout_height="wrap_content" />
+            android:textColor="@color/text_secondary"
+            android:textSize="16sp"
+            android:textStyle="bold" />
 
         <ListView
             android:id="@+id/lvCodeMealIngredients"
-            android:layout_width="125pt"
-            android:layout_height="100pt"
-            android:layout_marginBottom="6pt"
-            android:layout_marginTop="6pt"/>
+            android:layout_width="match_parent"
+            android:layout_height="200dp"
+            android:layout_marginBottom="14dp"
+            android:divider="@android:color/transparent"
+            android:dividerHeight="8dp" />
 
-        <LinearLayout
-            android:layout_width="125pt"
+        <Button
+            android:id="@+id/btContinueMealCode"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:layoutDirection="ltr"
-            android:gravity="center">
+            android:layout_marginBottom="8dp"
+            android:text="Continue" />
 
-            <Button
-                android:id="@+id/btCancelMealCode"
-                android:layout_width="57pt"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="2pt"
-                android:layout_marginStart="3pt"
-                android:text="Cancel" />
-
-            <Button
-                android:id="@+id/btContinueMealCode"
-                android:layout_width="57pt"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="3pt"
-                android:layout_marginStart="2pt"
-                android:text="Continue" />
-        </LinearLayout>
+        <Button
+            android:id="@+id/btCancelMealCode"
+            style="@style/Widget.FitnessIsUs.Button.Secondary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Cancel" />
     </LinearLayout>
 
     <LinearLayout
         android:id="@+id/whatToDoWithCodeMealLinearLayout"
-        android:layout_width="160pt"
-        android:layout_height="200pt"
-        android:orientation="vertical"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
         android:gravity="center"
+        android:orientation="vertical"
         android:visibility="gone">
 
         <TextView
-            android:layout_width="125pt"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="14dp"
             android:gravity="center"
-            android:textSize="16pt"
-            android:layout_margin="10pt"
-            android:text="What do you wish to do?"/>
+            android:text="What would you like to do?"
+            android:textColor="@color/text_primary"
+            android:textSize="19sp"
+            android:textStyle="bold" />
 
         <Button
             android:id="@+id/btSaveCodeMeal"
-            android:layout_width="125pt"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
             android:text="Save meal" />
 
         <TextView
-            android:layout_width="125pt"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textSize="8pt"
-            android:layout_marginTop="10pt"
-            android:layout_marginBottom="4pt"
-            android:text="Or you can also single use it here: " />
+            android:layout_marginBottom="6dp"
+            android:text="Or log it once to today's meals:"
+            android:textColor="@color/text_secondary"
+            android:textSize="14sp" />
 
         <Spinner
             android:id="@+id/sCodeMealSelectMealType"
-            android:layout_width="125pt"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:spinnerMode="dropdown"/>
+            android:layout_marginBottom="10dp"
+            android:spinnerMode="dropdown" />
 
         <Button
             android:id="@+id/btAddIntoMealType"
-            android:layout_width="125pt"
+            style="@style/Widget.FitnessIsUs.Button.Secondary"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4pt"
             android:text="Single use" />
     </LinearLayout>
 
     <LinearLayout
         android:id="@+id/anotherCustomMealExistsLinearLayout"
-        android:layout_width="160pt"
-        android:layout_height="160pt"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
         android:orientation="vertical"
-        android:visibility="gone"
-        android:gravity="center">
+        android:visibility="gone">
 
         <TextView
-            android:layout_width="125pt"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="6dp"
             android:gravity="center"
-            android:textSize="16pt"
-            android:layout_marginBottom="6pt"
-            android:text="What are you want to do ?" />
+            android:text="Meal name already exists"
+            android:textColor="@color/text_primary"
+            android:textSize="19sp"
+            android:textStyle="bold" />
 
         <TextView
-            android:layout_width="125pt"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textSize="8pt"
-            android:layout_marginBottom="6pt"
-            android:layout_marginTop="6pt"
-            android:text="Another Custom meal have the same name..." />
+            android:layout_marginBottom="14dp"
+            android:gravity="center"
+            android:text="Another saved custom meal has the same name."
+            android:textColor="@color/text_secondary"
+            android:textSize="14sp" />
 
         <Button
             android:id="@+id/btReplaceMeal"
-            android:layout_width="125pt"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
             android:text="Replace meal" />
 
         <Button
             android:id="@+id/btRenameMeal"
-            android:layout_width="125pt"
+            style="@style/Widget.FitnessIsUs.Button.Secondary"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
             android:text="Rename meal" />
 
         <Button
             android:id="@+id/btCancel"
-            android:layout_width="125pt"
+            style="@style/Widget.FitnessIsUs.Button.Secondary"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Cancel" />
     </LinearLayout>
 
     <LinearLayout
         android:id="@+id/renameCodeMealLinearLayout"
-        android:layout_width="160pt"
-        android:layout_height="160pt"
-        android:orientation="vertical"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
         android:gravity="center"
+        android:orientation="vertical"
         android:visibility="gone">
 
         <TextView
-            android:layout_width="125pt"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
             android:gravity="center"
-            android:textSize="16pt"
-            android:layout_marginBottom="6pt"
-            android:text="Rename this meal here:" />
+            android:text="Rename meal"
+            android:textColor="@color/text_primary"
+            android:textSize="19sp"
+            android:textStyle="bold" />
 
         <EditText
             android:id="@+id/etCodeMealRename"
-            android:layout_width="125pt"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:background="@drawable/bg_input_field"
+            android:hint="New meal name"
             android:inputType="textPersonName"
-            android:hint="New meal name: " />
+            android:textColor="@color/text_primary"
+            android:textColorHint="@color/text_hint"
+            android:textSize="15sp" />
 
         <TextView
             android:id="@+id/tvShowRenameAttempt"
-            android:layout_width="125pt"
-            android:layout_height="20pt"
-            android:textSize="8pt"
-            android:layout_marginBottom="6pt"
-            android:layout_marginTop="6pt" />
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:textColor="@color/normal_red_color_for_warnings"
+            android:textSize="13sp" />
 
         <Button
             android:id="@+id/btRenameMealAttempt"
-            android:layout_width="125pt"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
             android:text="Rename meal" />
 
         <Button
             android:id="@+id/btBackFromRename"
-            android:layout_width="125pt"
+            style="@style/Widget.FitnessIsUs.Button.Secondary"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Back" />
     </LinearLayout>
 
     <LinearLayout
         android:id="@+id/loadingLinearLayout"
-        android:layout_width="160pt"
-        android:layout_height="200pt"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
         android:orientation="vertical"
-        android:visibility="gone"
-        android:gravity="center|top">
+        android:paddingVertical="24dp"
+        android:visibility="gone">
 
         <TextView
-            android:layout_width="150pt"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textSize="20pt"
+            android:layout_marginBottom="16dp"
             android:gravity="center"
-            android:layout_margin="10pt"
-            android:text="Please wait..." />
+            android:text="Please wait..."
+            android:textColor="@color/text_primary"
+            android:textSize="17sp"
+            android:textStyle="bold" />
 
         <ProgressBar
             style="?android:attr/progressBarStyle"
-            android:layout_width="150pt"
-            android:layout_height="150pt" />
+            android:layout_width="48dp"
+            android:layout_height="48dp" />
     </LinearLayout>
 </LinearLayout>

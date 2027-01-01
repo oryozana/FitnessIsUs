@@ -1,7 +1,6 @@
 package com.example.fitnessisus;
 
 import android.content.Context;
-import android.os.AsyncTask;
 import android.os.Handler;
 import android.os.Looper;
 import android.widget.Toast;
@@ -20,51 +19,60 @@ import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 
 import java.util.ArrayList;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
 
-public class UploadInfoTask extends AsyncTask<Void, Void, Void> {
+public class UploadInfoTask {
+
+    private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor();
+    private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
+    private static final AtomicBoolean isUploading = new AtomicBoolean(false);
 
     private final Context context;
     private DatabaseReference userReference;
-    private boolean isAlreadyRunning = false;
     private DailyMenu todayMenu;
 
     public UploadInfoTask(Context context) {
-        this.context = context;
+        this.context = context.getApplicationContext();
     }
 
-    @Override
-    protected void onPreExecute() {
+    public void execute() {
         todayMenu = DailyMenu.getTodayMenu();
-        super.onPreExecute();
-    }
-
-    @Override
-    protected Void doInBackground(Void... voids) {
-        try {
+        EXECUTOR.execute(() -> {
             User user = User.getCurrentUser();
             FirebaseUser fbUser = FirebaseAuth.getInstance().getCurrentUser();
-            if (!isAlreadyRunning && todayMenu != null && todayMenu.isNeedToBeSaved() && user != null && fbUser != null) {
+            if (todayMenu == null || !todayMenu.isNeedToBeSaved() || user == null || fbUser == null)
+                return;
+            if (!isUploading.compareAndSet(false, true))
+                return;
+
+            try {
                 user.downloadUserDailyMenusFromTemporaryFile(context);
                 User.setCurrentUser(user);
                 startUpdateDailyMenusPreparations(0);
+            } catch (DatabaseException e) {
+                MAIN_HANDLER.post(() ->
+                        Toast.makeText(context, "Failed to save info.", Toast.LENGTH_SHORT).show());
+                isUploading.set(false);
+                e.printStackTrace();
             }
-        } catch (DatabaseException e) {
-            new Handler(Looper.getMainLooper()).post(() ->
-                    Toast.makeText(context, "Failed to save info.", Toast.LENGTH_SHORT).show());
-            isAlreadyRunning = false;
-            e.printStackTrace();
-        }
-        return null;
+        });
     }
 
     private void startUpdateDailyMenusPreparations(int counter) {
         User user = User.getCurrentUser();
         FirebaseUser fbUser = FirebaseAuth.getInstance().getCurrentUser();
-        if (user == null || fbUser == null)
+        if (user == null || fbUser == null) {
+            isUploading.set(false);
             return;
+        }
 
-        isAlreadyRunning = true;
-        AuthSessionHelper.verifySession(context, () -> fetchAndSaveDailyMenus(user, counter), () -> isAlreadyRunning = false);
+        AuthSessionHelper.verifySession(
+                context,
+                () -> fetchAndSaveDailyMenus(user, counter),
+                () -> isUploading.set(false)
+        );
     }
 
     private void fetchAndSaveDailyMenus(User user, int counter) {
@@ -104,12 +112,12 @@ public class UploadInfoTask extends AsyncTask<Void, Void, Void> {
 
                         updateDailyMenusInFirebase(userDailyMenus.toString(), 0);
                     } else {
-                        isAlreadyRunning = false;
+                        isUploading.set(false);
                     }
                 } else if (counter < 2) {
-                    startUpdateDailyMenusPreparations(counter + 1);
+                    fetchAndSaveDailyMenus(user, counter + 1);
                 } else {
-                    isAlreadyRunning = false;
+                    isUploading.set(false);
                 }
             }
         });
@@ -118,7 +126,7 @@ public class UploadInfoTask extends AsyncTask<Void, Void, Void> {
     private void updateDailyMenusInFirebase(String userDailyMenus, int counter) {
         User currentUser = User.getCurrentUser();
         if (currentUser == null || FirebaseAuth.getInstance().getCurrentUser() == null) {
-            isAlreadyRunning = false;
+            isUploading.set(false);
             return;
         }
         String uid = currentUser.getUid();
@@ -134,7 +142,7 @@ public class UploadInfoTask extends AsyncTask<Void, Void, Void> {
                             }
                             todayMenu.setIsNeedToBeSaved(false);
                         }
-                        isAlreadyRunning = false;
+                        isUploading.set(false);
                     }
                 })
                 .addOnFailureListener(new OnFailureListener() {
@@ -143,7 +151,7 @@ public class UploadInfoTask extends AsyncTask<Void, Void, Void> {
                         if (counter < 2)
                             updateDailyMenusInFirebase(userDailyMenus, counter + 1);
                         else
-                            isAlreadyRunning = false;
+                            isUploading.set(false);
                     }
                 });
     }
