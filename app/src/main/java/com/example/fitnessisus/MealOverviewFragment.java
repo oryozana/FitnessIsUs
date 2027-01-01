@@ -27,7 +27,7 @@ import java.util.Calendar;
 
 public class MealOverviewFragment extends Fragment implements View.OnClickListener {
 
-    MainActivity.UploadInfoTask uploadInfoTask;
+    UploadInfoTask uploadInfoTask;
 
     private String fromWhere;
     private Meal originalMeal;
@@ -91,12 +91,6 @@ public class MealOverviewFragment extends Fragment implements View.OnClickListen
             ((MainActivity) getActivity()).updateHomeHeaderVisibility(false);
     }
 
-    private String formatTitle(String text) {
-        if (text == null || text.isEmpty())
-            return "";
-        return Character.toUpperCase(text.charAt(0)) + text.substring(1);
-    }
-
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
@@ -110,7 +104,7 @@ public class MealOverviewFragment extends Fragment implements View.OnClickListen
             ((MainActivity) getActivity()).updateHomeHeaderVisibility(false);
 
         tvMealOverviewMealName = (TextView) view.findViewById(R.id.tvMealOverviewMealName);
-        tvMealOverviewMealName.setText(formatTitle(tmpMeal.getName()));
+        tvMealOverviewMealName.setText(FormatUtils.capitalize(tmpMeal.getName()));
 
         tvMealOverviewMealGrams = (TextView) view.findViewById(R.id.tvMealOverviewMealGrams);
         tvMealOverviewMealGrams.setText("Grams: " + Math.round(tmpMeal.getGrams()) + " g");
@@ -165,13 +159,6 @@ public class MealOverviewFragment extends Fragment implements View.OnClickListen
         });
     }
 
-    private String formatOneDecimal(double val) {
-        double rounded = Math.round(val * 10.0) / 10.0;
-        if (rounded == (long) rounded)
-            return String.valueOf((long) rounded);
-        return String.valueOf(rounded);
-    }
-
     public void ingredientOverviewAlertDialog(Ingredient ingredient){
         AlertDialog ad;
         AlertDialog.Builder adb;
@@ -181,13 +168,13 @@ public class MealOverviewFragment extends Fragment implements View.OnClickListen
 
         View customAlertDialog = LayoutInflater.from(getActivity()).inflate(R.layout.alert_dialog_ingredient_overview, null);
         TextView tvAlertDialogIngredientName = (TextView) customAlertDialog.findViewById(R.id.tvAlertDialogIngredientName);
-        tvAlertDialogIngredientName.setText(formatTitle(ingredient.getName()));
+        tvAlertDialogIngredientName.setText(FormatUtils.capitalize(ingredient.getName()));
         TextView tvAlertDialogIngredientCalories = (TextView) customAlertDialog.findViewById(R.id.tvAlertDialogIngredientCalories);
         tvAlertDialogIngredientCalories.setText("Calories: " + Math.round(ingredient.getCalories()) + " kcal");
         TextView tvAlertDialogIngredientProteins = (TextView) customAlertDialog.findViewById(R.id.tvAlertDialogIngredientProteins);
-        tvAlertDialogIngredientProteins.setText("Protein: " + formatOneDecimal(ingredient.getProteins()) + " g");
+        tvAlertDialogIngredientProteins.setText("Protein: " + FormatUtils.formatDecimal(ingredient.getProteins()) + " g");
         TextView tvAlertDialogIngredientFats = (TextView) customAlertDialog.findViewById(R.id.tvAlertDialogIngredientFats);
-        tvAlertDialogIngredientFats.setText("Fats: " + formatOneDecimal(ingredient.getFats()) + " g");
+        tvAlertDialogIngredientFats.setText("Fats: " + FormatUtils.formatDecimal(ingredient.getFats()) + " g");
 
         ImageView ivAlertDialogIngredientImage = (ImageView) customAlertDialog.findViewById(R.id.ivAlertDialogIngredientImage);
         ivAlertDialogIngredientImage.setImageResource(ingredient.getImgId());
@@ -203,13 +190,13 @@ public class MealOverviewFragment extends Fragment implements View.OnClickListen
 
             @Override
             public void onTextChanged(CharSequence s, int start, int before, int count) {
-                if(!etAlertDialogIngredientGrams.getText().toString().equals("")){
-                    tmpIngredient.setGrams(Integer.parseInt(etAlertDialogIngredientGrams.getText().toString()));
+                int grams = FormatUtils.parseInt(etAlertDialogIngredientGrams.getText().toString(), 0);
+                if (grams > 0) {
+                    tmpIngredient.setGrams(grams);
                     tvAlertDialogIngredientCalories.setText("Calories: " + Math.round(tmpIngredient.getCalories()) + " kcal");
-                    tvAlertDialogIngredientProteins.setText("Protein: " + formatOneDecimal(tmpIngredient.getProteins()) + " g");
-                    tvAlertDialogIngredientFats.setText("Fats: " + formatOneDecimal(tmpIngredient.getFats()) + " g");
-                }
-                else{
+                    tvAlertDialogIngredientProteins.setText("Protein: " + FormatUtils.formatDecimal(tmpIngredient.getProteins()) + " g");
+                    tvAlertDialogIngredientFats.setText("Fats: " + FormatUtils.formatDecimal(tmpIngredient.getFats()) + " g");
+                } else {
                     tvAlertDialogIngredientCalories.setText("Calories: 0 kcal");
                     tvAlertDialogIngredientProteins.setText("Protein: 0 g");
                     tvAlertDialogIngredientFats.setText("Fats: 0 g");
@@ -227,39 +214,34 @@ public class MealOverviewFragment extends Fragment implements View.OnClickListen
         btAlertDialogConfirmIngredient.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                boolean passTests = true;
-                if(etAlertDialogIngredientGrams.getText().toString().replaceAll(" ", "").equals("")){
+                int grams = FormatUtils.parseInt(etAlertDialogIngredientGrams.getText().toString(), -1);
+                if (grams < 0) {
                     Toast.makeText(getActivity(), "Must enter grams value first.", Toast.LENGTH_SHORT).show();
-                    passTests = false;
+                    return;
                 }
-
-                if(etAlertDialogIngredientGrams.getText().toString().equals("0") && passTests) {
+                if (grams == 0) {
                     Toast.makeText(getActivity(), "Must be more than 0 grams.", Toast.LENGTH_SHORT).show();
-                    passTests = false;
+                    return;
                 }
 
-                if(passTests){
+                Meal tmpMealForCheck = new Meal(tmpMeal.getName(), tmpMeal.getNeededIngredientsForMeal2());
+                tmpMealForCheck.removeNeededIngredientForMeal(ingredient);
 
-                    Meal tmpMealForCheck = new Meal(tmpMeal.getName(), tmpMeal.getNeededIngredientsForMeal2());
-                    tmpMealForCheck.removeNeededIngredientForMeal(ingredient);
+                if (tmpMealForCheck.canAddIngredient(getActivity(), tmpIngredient)) {
+                    ingredient.setGrams(grams);
+                    Ingredient updated = new Ingredient(Ingredient.getIngredientByName(ingredient.getName()), grams);
 
-                    if(tmpMealForCheck.canAddIngredient(getActivity(), tmpIngredient)) {
-                        ingredient.setGrams(tmpIngredient.getGrams());
-                        int grams = Integer.parseInt(etAlertDialogIngredientGrams.getText().toString());
-                        Ingredient tmpIngredient = new Ingredient(Ingredient.getIngredientByName(ingredient.getName()), grams);
-
-                        tmpMeal.removeNeededIngredientForMeal(ingredient);
-                        tmpMeal.addNeededIngredientForMeal(getActivity(), tmpIngredient, "Ingredient successfully changed.");
-                    }
-
-                    tvMealOverviewMealGrams.setText("Grams: " + Math.round(tmpMeal.getGrams()) + " g");
-                    tvMealOverviewMealCalories.setText("Calories: " + Math.round(tmpMeal.getCalories()) + " kcal");
-                    tvMealOverviewMealProteins.setText("Protein: " + Math.round(tmpMeal.getProteins()) + " g");
-                    tvMealOverviewMealFats.setText("Fats: " + Math.round(tmpMeal.getFats()) + " g");
-                    ingredientsAdapter.notifyDataSetChanged();
-
-                    ad.cancel();
+                    tmpMeal.removeNeededIngredientForMeal(ingredient);
+                    tmpMeal.addNeededIngredientForMeal(getActivity(), updated, "Ingredient successfully changed.");
                 }
+
+                tvMealOverviewMealGrams.setText("Grams: " + Math.round(tmpMeal.getGrams()) + " g");
+                tvMealOverviewMealCalories.setText("Calories: " + Math.round(tmpMeal.getCalories()) + " kcal");
+                tvMealOverviewMealProteins.setText("Protein: " + Math.round(tmpMeal.getProteins()) + " g");
+                tvMealOverviewMealFats.setText("Fats: " + Math.round(tmpMeal.getFats()) + " g");
+                ingredientsAdapter.notifyDataSetChanged();
+
+                ad.cancel();
             }
         });
 
@@ -287,7 +269,7 @@ public class MealOverviewFragment extends Fragment implements View.OnClickListen
             DailyMenu.getTodayMenu().addMealByMealName(getActivity(), selectedMeal, tmpMeal);
             DailyMenu.saveDailyMenuIntoFile(DailyMenu.getTodayMenu(), getActivity());
 
-            uploadInfoTask = new MainActivity.UploadInfoTask(getActivity());
+            uploadInfoTask = new UploadInfoTask(getActivity());
             uploadInfoTask.execute();
         }
     }
@@ -297,7 +279,7 @@ public class MealOverviewFragment extends Fragment implements View.OnClickListen
         DailyMenu.getTodayMenu().replaceMeal(originalMeal != null ? originalMeal : tmpMeal, tmpMeal, mealType);
         DailyMenu.saveDailyMenuIntoFile(DailyMenu.getTodayMenu(), getActivity());
 
-        uploadInfoTask = new MainActivity.UploadInfoTask(getActivity());
+        uploadInfoTask = new UploadInfoTask(getActivity());
         uploadInfoTask.execute();
     }
 

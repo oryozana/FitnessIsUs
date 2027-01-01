@@ -10,29 +10,16 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 
 import java.util.ArrayList;
-import java.util.Locale;
 
 public class MealCirclesListAdapter extends ArrayAdapter<Meal> {
-    public MealCirclesListAdapter(Context context, ArrayList<Meal> meals){
+
+    public MealCirclesListAdapter(Context context, ArrayList<Meal> meals) {
         super(context, R.layout.list_view_circles_meal, meals);
-    }
-
-    private String formatName(String raw) {
-        if (raw == null || raw.isEmpty())
-            return "";
-        return raw.substring(0, 1).toUpperCase(Locale.getDefault()) + raw.substring(1);
-    }
-
-    private String formatOneDecimal(double val) {
-        double rounded = Math.round(val * 10.0) / 10.0;
-        if (rounded == (long) rounded)
-            return String.valueOf((long) rounded);
-        return String.valueOf(rounded);
     }
 
     @NonNull
     @Override
-    public View getView(int position, View convertView, @NonNull ViewGroup parent){
+    public View getView(int position, View convertView, @NonNull ViewGroup parent) {
         Meal meal = getItem(position);
 
         if (convertView == null) {
@@ -42,13 +29,9 @@ public class MealCirclesListAdapter extends ArrayAdapter<Meal> {
         TextView tvMealName = convertView.findViewById(R.id.tvCircleListMealName);
         TextView tvMealDescription = convertView.findViewById(R.id.tvCircleListMealDescription);
 
-        tvMealName.setText(formatName(meal.getName()));
-        tvMealDescription.setText(
-                Math.round(meal.getGrams()) + "g • "
-                        + Math.round(meal.getCalories()) + " kcal • P: "
-                        + formatOneDecimal(meal.getProteins()) + "g • F: "
-                        + formatOneDecimal(meal.getFats()) + "g"
-        );
+        tvMealName.setText(FormatUtils.capitalize(meal.getName()));
+        tvMealDescription.setText(FormatUtils.formatFoodSummary(
+                meal.getGrams(), meal.getCalories(), meal.getProteins(), meal.getFats()));
 
         return convertView;
     }

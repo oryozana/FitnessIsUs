@@ -5,33 +5,25 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
 import android.content.Intent;
-import android.media.AudioManager;
 import android.media.MediaPlayer;
-import android.net.Uri;
 import android.os.Bundle;
 import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.widget.Button;
-import android.widget.LinearLayout;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
-import android.widget.ImageView;
 import android.widget.Toast;
-import android.widget.VideoView;
 
 import java.util.ArrayList;
 
 public class MusicMaster extends AppCompatActivity implements View.OnClickListener {
 
     private MediaPlayer mediaPlayer;
-    private VideoView videoView;
-    private ImageView bgImageView;
-    private boolean videoSuspended = false;
+    private BackgroundVideoController bgVideo;
 
     Button btFinishMusicMaster, btShuffleMusicMaster;
-    LinearLayout musicMasterLinearLayout;
     RadioGroup rgMusicChose;
 
     FileAndDatabaseHelper fileAndDatabaseHelper;
@@ -71,9 +63,11 @@ public class MusicMaster extends AppCompatActivity implements View.OnClickListen
         if (activeSong == null)
             activeSong = Song.getActiveSong();
 
-        videoView = (VideoView) findViewById(R.id.musicMasterVideoView);
-        bgImageView = (ImageView) findViewById(R.id.musicMasterBackgroundImage);
-        musicMasterLinearLayout = (LinearLayout) findViewById(R.id.musicMasterLinearLayout);
+        bgVideo = new BackgroundVideoController(
+                this,
+                findViewById(R.id.musicMasterVideoView),
+                findViewById(R.id.musicMasterBackgroundImage)
+        );
 
         initiateMediaPlayer();
 
@@ -97,7 +91,7 @@ public class MusicMaster extends AppCompatActivity implements View.OnClickListen
             btShuffleMusicMaster.setText("Disable shuffle");
 
         initiateRadioButtons();
-        initiateVideoPlayer();
+        bgVideo.init(me.getBooleanExtra("useVideos", true), R.drawable.music_master_background, R.raw.music_master_video_background);
     }
 
     public void getRadioGroupOptionSelected(){
@@ -151,37 +145,6 @@ public class MusicMaster extends AppCompatActivity implements View.OnClickListen
         startActivity(me);
     }
 
-    public void initiateVideoPlayer(){
-        bgImageView.setImageResource(R.drawable.music_master_background);
-        bgImageView.setVisibility(View.VISIBLE);
-
-        videoView.setAudioFocusRequest(AudioManager.AUDIOFOCUS_NONE);
-        videoView.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
-            @Override
-            public void onPrepared(MediaPlayer mp) {
-                mp.setLooping(true);
-                mp.setVolume(0f, 0f);
-                mp.setVideoScalingMode(MediaPlayer.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING);
-                mp.setOnInfoListener((player, what, extra) -> {
-                    if (what == MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START && bgImageView != null) {
-                        bgImageView.setVisibility(View.GONE);
-                    }
-                    return false;
-                });
-            }
-        });
-        videoView.setOnErrorListener((mp, what, extra) -> {
-            if (bgImageView != null)
-                bgImageView.setVisibility(View.VISIBLE);
-            return true;
-        });
-
-        if (me.getBooleanExtra("useVideos", true)) {
-            Uri uri = Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.music_master_video_background);
-            videoView.setVideoURI(uri);
-        }
-    }
-
     public void initiateMediaPlayer(){
         mediaPlayer = MediaPlayer.create(MusicMaster.this, activeSong.getId());
         mediaPlayer.setLooping(true);
@@ -224,20 +187,7 @@ public class MusicMaster extends AppCompatActivity implements View.OnClickListen
     @Override
     protected void onPostResume() {
         super.onPostResume();
-        if (!me.getBooleanExtra("useVideos", true)) {
-            videoView.stopPlayback();
-            videoView.setVisibility(View.GONE);
-            bgImageView.setVisibility(View.VISIBLE);
-            videoSuspended = false;
-        } else {
-            videoView.setVisibility(View.VISIBLE);
-            if (videoSuspended) {
-                videoView.resume();
-                videoSuspended = false;
-            }
-            if (!videoView.isPlaying())
-                videoView.start();
-        }
+        bgVideo.onPostResume(me.getBooleanExtra("useVideos", true), R.drawable.music_master_background, R.raw.music_master_video_background);
     }
 
     @Override
@@ -249,12 +199,7 @@ public class MusicMaster extends AppCompatActivity implements View.OnClickListen
 
     @Override
     protected void onPause() {
-        if (videoView != null && me.getBooleanExtra("useVideos", true)) {
-            videoView.suspend();
-            videoSuspended = true;
-            if (bgImageView != null)
-                bgImageView.setVisibility(View.VISIBLE);
-        }
+        bgVideo.onPause(me.getBooleanExtra("useVideos", true));
         if (mediaPlayer != null && mediaPlayer.isPlaying())
             mediaPlayer.pause();
         super.onPause();
@@ -262,8 +207,7 @@ public class MusicMaster extends AppCompatActivity implements View.OnClickListen
 
     @Override
     protected void onDestroy() {
-        if (videoView != null)
-            videoView.stopPlayback();
+        bgVideo.onDestroy();
         if (mediaPlayer != null) {
             if (mediaPlayer.isPlaying())
                 mediaPlayer.stop();

@@ -1,52 +1,33 @@
 package com.example.fitnessisus;
 
 import android.app.DatePickerDialog;
-import android.content.DialogInterface;
 import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.ListView;
+import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 
-import android.view.LayoutInflater;
-import android.view.View;
-import android.view.ViewGroup;
-import android.widget.AdapterView;
-import android.widget.Button;
-import android.widget.DatePicker;
-import android.widget.LinearLayout;
-import android.widget.ListView;
-import android.widget.RelativeLayout;
-import android.widget.TextView;
-import android.widget.Toast;
-
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Calendar;
 
 public class HomeFragment extends Fragment implements View.OnClickListener {
 
-    MainActivity.UploadInfoTask uploadInfoTask;
+    private TextView tvTotalProteinsMain, tvTotalFatsMain, tvTotalCaloriesMain;
+    private ListView lvBreakfastMeals, lvLunchMeals, lvDinnerMeals;
+    private Button btSelectDailyMenuDate;
+    private TextView tvDailyMenusDates;
 
-    TextView tvTotalProteinsMain, tvTotalFatsMain, tvTotalCaloriesMain;
-    LinearLayout mainActivityLinearLayout;
-
-    MealOverviewFragment mealOverviewFragment;
-
-    MealCirclesListAdapter breakfastMealListAdapter, lunchMealListAdapter, dinnerMealListAdapter;
-    ListView lvBreakfastMeals, lvLunchMeals, lvDinnerMeals;
-
-    RelativeLayout changeTodayMenuLayout;
-    Button btSelectDailyMenuDate;
-    TextView tvDailyMenusDates;
-
-    DailyMenu todayMenu = DailyMenu.getTodayMenu();
-
-    @Override
-    public void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-    }
+    private DailyMenu todayMenu = DailyMenu.getTodayMenu();
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
@@ -57,88 +38,19 @@ public class HomeFragment extends Fragment implements View.OnClickListener {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        tvTotalCaloriesMain = (TextView) view.findViewById(R.id.tvTotalCaloriesMain);
-        tvTotalProteinsMain = (TextView) view.findViewById(R.id.tvTotalProteinsMain);
-        tvTotalFatsMain = (TextView) view.findViewById(R.id.tvTotalFatsMain);
+        tvTotalCaloriesMain = view.findViewById(R.id.tvTotalCaloriesMain);
+        tvTotalProteinsMain = view.findViewById(R.id.tvTotalProteinsMain);
+        tvTotalFatsMain = view.findViewById(R.id.tvTotalFatsMain);
 
-        mainActivityLinearLayout = (LinearLayout) view.findViewById(R.id.mainActivityLinearLayout);
+        lvBreakfastMeals = view.findViewById(R.id.lvBreakfastMeals);
+        lvLunchMeals = view.findViewById(R.id.lvLunchMeals);
+        lvDinnerMeals = view.findViewById(R.id.lvDinnerMeals);
 
-        lvBreakfastMeals = (ListView) view.findViewById(R.id.lvBreakfastMeals);
-        lvLunchMeals = (ListView) view.findViewById(R.id.lvLunchMeals);
-        lvDinnerMeals = (ListView) view.findViewById(R.id.lvDinnerMeals);
-
-        changeTodayMenuLayout = (RelativeLayout) view.findViewById(R.id.changeTodayMenuLayout);
-        tvDailyMenusDates = (TextView) view.findViewById(R.id.tvDailyMenusDates);
-
-        btSelectDailyMenuDate = (Button) view.findViewById(R.id.btSelectDailyMenuDate);
+        tvDailyMenusDates = view.findViewById(R.id.tvDailyMenusDates);
+        btSelectDailyMenuDate = view.findViewById(R.id.btSelectDailyMenuDate);
         btSelectDailyMenuDate.setOnClickListener(this);
 
         updateMealsIfNeeded();
-    }
-
-    public void showDatePickerForChoosingTodayMenu(){
-        Calendar calendar = Calendar.getInstance();
-        int year = calendar.get(Calendar.YEAR);
-        int month = calendar.get(Calendar.MONTH);
-        int dayOfMonth = calendar.get(Calendar.DAY_OF_MONTH);
-
-        // Create a DatePickerDialog with the current date as the default
-        DatePickerDialog datePickerDialog = new DatePickerDialog(getActivity(),
-                new DatePickerDialog.OnDateSetListener() {
-                    @Override
-                    public void onDateSet(DatePicker view, int year, int month, int dayOfMonth) {
-                        DateTimeFormatter dtf = DateTimeFormatter.ofPattern("dd_MM_yyyy");
-                        LocalDateTime tmp =  LocalDateTime.of(year, (month + 1), dayOfMonth, 0, 0);
-                        String targetDate = tmp.format(dtf);
-
-                        DailyMenu.setTodayMenu(DailyMenu.getTodayMenuFromAllDailyMenus(targetDate));
-                        updateMealsIfNeeded();
-                    }
-                }, year, month, dayOfMonth);
-
-        // Set the maximum date to today
-        datePickerDialog.getDatePicker().setMaxDate(calendar.getTimeInMillis());
-
-        // Set the minimum date to a custom date
-        String[] oldestDailyMenu = DailyMenu.getTheOldestDailyMenuDate().split("_");
-        int oldestDay = Integer.parseInt(oldestDailyMenu[0]);
-        int oldestMonth = Integer.parseInt(oldestDailyMenu[1]);
-        int oldestYear = Integer.parseInt(oldestDailyMenu[2]);
-
-        calendar.set(oldestYear, (oldestMonth - 1), oldestDay);
-        datePickerDialog.getDatePicker().setMinDate(calendar.getTimeInMillis());
-
-        // Show the dialog
-        datePickerDialog.show();
-    }
-
-    public void removeMealFromDailyMenuAlertDialog(Meal meal, String mealType){
-        AlertDialog ad;
-        AlertDialog.Builder adb;
-        adb = new AlertDialog.Builder(getActivity());
-        adb.setTitle("What do you want to do?");
-        adb.setMessage("You choose the meal or ingredient: " + meal.getName());
-        adb.setIcon(R.drawable.ic_delete_icon);
-        adb.setCancelable(true);
-
-        adb.setPositiveButton("Delete", new DialogInterface.OnClickListener() {
-            @Override
-            public void onClick(DialogInterface dialogInterface, int i) {
-                Toast.makeText(getActivity(), meal.getName() + " deleted successfully.", Toast.LENGTH_SHORT).show();
-                todayMenu.removeMeal(meal, mealType);
-                updateMealsIfNeeded();
-            }
-        });
-
-        adb.setNegativeButton("Cancel", new DialogInterface.OnClickListener() {
-            @Override
-            public void onClick(DialogInterface dialog, int which) {
-
-            }
-        });
-
-        ad = adb.create();
-        ad.show();
     }
 
     @Override
@@ -149,176 +61,110 @@ public class HomeFragment extends Fragment implements View.OnClickListener {
         updateMealsIfNeeded();
     }
 
-    public void updateMealsIfNeeded(){
-        int totalHeight;
-        int mealsAmount;
+    public void showDatePickerForChoosingTodayMenu() {
+        Calendar calendar = Calendar.getInstance();
+        int year = calendar.get(Calendar.YEAR);
+        int month = calendar.get(Calendar.MONTH);
+        int dayOfMonth = calendar.get(Calendar.DAY_OF_MONTH);
 
+        DatePickerDialog datePickerDialog = new DatePickerDialog(getActivity(),
+                (view, selectedYear, selectedMonth, selectedDay) -> {
+                    DateTimeFormatter dtf = DateTimeFormatter.ofPattern("dd_MM_yyyy");
+                    LocalDateTime tmp = LocalDateTime.of(selectedYear, selectedMonth + 1, selectedDay, 0, 0);
+                    String targetDate = tmp.format(dtf);
+
+                    DailyMenu.setTodayMenu(DailyMenu.getTodayMenuFromAllDailyMenus(targetDate));
+                    updateMealsIfNeeded();
+                }, year, month, dayOfMonth);
+
+        datePickerDialog.getDatePicker().setMaxDate(calendar.getTimeInMillis());
+
+        String[] oldestDailyMenu = DailyMenu.getTheOldestDailyMenuDate().split("_");
+        int oldestDay = FormatUtils.parseInt(oldestDailyMenu[0], dayOfMonth);
+        int oldestMonth = FormatUtils.parseInt(oldestDailyMenu[1], month + 1);
+        int oldestYear = FormatUtils.parseInt(oldestDailyMenu[2], year);
+
+        calendar.set(oldestYear, oldestMonth - 1, oldestDay);
+        datePickerDialog.getDatePicker().setMinDate(calendar.getTimeInMillis());
+        datePickerDialog.show();
+    }
+
+    public void removeMealFromDailyMenuAlertDialog(Meal meal, String mealType) {
+        new AlertDialog.Builder(requireActivity())
+                .setTitle("Delete meal?")
+                .setMessage("Remove \"" + FormatUtils.capitalize(meal.getName()) + "\" from " + mealType + "?")
+                .setIcon(R.drawable.ic_delete_icon)
+                .setCancelable(true)
+                .setPositiveButton("Delete", (dialog, which) -> {
+                    Toast.makeText(getActivity(), FormatUtils.capitalize(meal.getName()) + " deleted.", Toast.LENGTH_SHORT).show();
+                    todayMenu.removeMeal(meal, mealType);
+                    updateMealsIfNeeded();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    public void updateMealsIfNeeded() {
         todayMenu = DailyMenu.getTodayMenu();
+        if (todayMenu == null)
+            return;
+
         todayMenu.correctNutritiousValues();
         DailyMenu.saveDailyMenuIntoFile(todayMenu, getActivity());
 
-        DateTimeFormatter dtf = DateTimeFormatter.ofPattern("dd_MM_yyyy");
-        LocalDateTime today = LocalDateTime.now();
-        String currentDate = dtf.format(today);
-
-        if(todayMenu.getDate().equals(currentDate))
+        String currentDate = DateTimeFormatter.ofPattern("dd_MM_yyyy").format(LocalDateTime.now());
+        if (todayMenu.getDate().equals(currentDate))
             tvDailyMenusDates.setText("Today's Meals");
         else
             tvDailyMenusDates.setText("Meals: " + todayMenu.getDate().replace("_", "/"));
 
-        uploadInfoTask = new MainActivity.UploadInfoTask(getActivity());
-        uploadInfoTask.execute();
+        new UploadInfoTask(getActivity()).execute();
 
-        if(todayMenu.hasBreakfast()) {
-            lvBreakfastMeals.setVisibility(View.VISIBLE);
-            breakfastMealListAdapter = new MealCirclesListAdapter(getActivity(), todayMenu.getBreakfastAsMealsTypeOnly());
-            lvBreakfastMeals.setAdapter(breakfastMealListAdapter);
+        bindMealSection(lvBreakfastMeals, todayMenu.hasBreakfast() ? todayMenu.getBreakfastAsMealsTypeOnly() : null, "Breakfast");
+        bindMealSection(lvLunchMeals, todayMenu.hasLunch() ? todayMenu.getLunchAsMealsTypeOnly() : null, "Lunch");
+        bindMealSection(lvDinnerMeals, todayMenu.hasDinner() ? todayMenu.getDinnerAsMealsTypeOnly() : null, "Dinner");
 
-            lvBreakfastMeals.setOnItemClickListener(new AdapterView.OnItemClickListener() {
-                @Override
-                public void onItemClick(AdapterView<?> adapterView, View view, int i, long l) {
-                    Meal selectedItem = (Meal) adapterView.getItemAtPosition(i);
+        updateDailyTotals();
+    }
 
-                    mealOverviewFragment = new MealOverviewFragment(selectedItem, "Breakfast");
-                    getActivity().getSupportFragmentManager().beginTransaction().replace(R.id.mainActivityFrameLayout, mealOverviewFragment).commit();
-                }
-            });
-
-            lvBreakfastMeals.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
-                @Override
-                public boolean onItemLongClick(AdapterView<?> parent, View view, int position, long id) {
-                    Meal selectedItem = (Meal) parent.getItemAtPosition(position);
-
-                    removeMealFromDailyMenuAlertDialog(selectedItem, "Breakfast");
-                    return true;
-                }
-            });
-
-            totalHeight = 0;
-            mealsAmount = todayMenu.getBreakfast().size();
-
-            ViewGroup.LayoutParams params = lvBreakfastMeals.getLayoutParams();
-            if(mealsAmount < 3) {
-                for (int i = 0; i < mealsAmount; i++) {
-                    View listItem = breakfastMealListAdapter.getView(i, null, lvBreakfastMeals);
-                    listItem.measure(0, 0);
-                    totalHeight += listItem.getMeasuredHeight();
-                }
-                params.height = (totalHeight + (lvBreakfastMeals.getDividerHeight() * (mealsAmount)));
-            }
-            else {
-                for (int i = 0; i < 3; i++) {
-                    View listItem = breakfastMealListAdapter.getView(i, null, lvBreakfastMeals);
-                    listItem.measure(0, 0);
-                    totalHeight += listItem.getMeasuredHeight();
-                }
-                params.height = (totalHeight + (lvBreakfastMeals.getDividerHeight() * 3));
-            }
-            lvBreakfastMeals.setLayoutParams(params);
+    private void bindMealSection(ListView listView, ArrayList<Meal> meals, String mealType) {
+        if (meals == null || meals.isEmpty()) {
+            listView.setVisibility(View.GONE);
+            return;
         }
-        else
-            lvBreakfastMeals.setVisibility(View.GONE);
 
-        if(todayMenu.hasLunch()){
-            lvLunchMeals.setVisibility(View.VISIBLE);
-            lunchMealListAdapter = new MealCirclesListAdapter(getActivity(), todayMenu.getLunchAsMealsTypeOnly());
-            lvLunchMeals.setAdapter(lunchMealListAdapter);
+        listView.setVisibility(View.VISIBLE);
+        MealCirclesListAdapter adapter = new MealCirclesListAdapter(getActivity(), meals);
+        listView.setAdapter(adapter);
 
-            lvLunchMeals.setOnItemClickListener(new AdapterView.OnItemClickListener() {
-                @Override
-                public void onItemClick(AdapterView<?> adapterView, View view, int i, long l) {
-                    Meal selectedItem = (Meal) adapterView.getItemAtPosition(i);
+        listView.setOnItemClickListener((parent, view, position, id) -> {
+            Meal selectedItem = (Meal) parent.getItemAtPosition(position);
+            MealOverviewFragment overview = new MealOverviewFragment(selectedItem, mealType);
+            requireActivity().getSupportFragmentManager()
+                    .beginTransaction()
+                    .replace(R.id.mainActivityFrameLayout, overview)
+                    .commit();
+        });
 
-                    mealOverviewFragment = new MealOverviewFragment(selectedItem, "Lunch");
-                    getActivity().getSupportFragmentManager().beginTransaction().replace(R.id.mainActivityFrameLayout, mealOverviewFragment).commit();
-                }
-            });
+        listView.setOnItemLongClickListener((parent, view, position, id) -> {
+            Meal selectedItem = (Meal) parent.getItemAtPosition(position);
+            removeMealFromDailyMenuAlertDialog(selectedItem, mealType);
+            return true;
+        });
 
-            lvLunchMeals.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
-                @Override
-                public boolean onItemLongClick(AdapterView<?> parent, View view, int position, long id) {
-                    Meal selectedItem = (Meal) parent.getItemAtPosition(position);
-
-                    removeMealFromDailyMenuAlertDialog(selectedItem, "Lunch");
-                    return true;
-                }
-            });
-
-            totalHeight = 0;
-            mealsAmount = todayMenu.getLunch().size();
-
-            ViewGroup.LayoutParams params = lvLunchMeals.getLayoutParams();
-            if(mealsAmount < 3) {
-                for (int i = 0; i < mealsAmount; i++) {
-                    View listItem = lunchMealListAdapter.getView(i, null, lvLunchMeals);
-                    listItem.measure(0, 0);
-                    totalHeight += listItem.getMeasuredHeight();
-                }
-                params.height = (totalHeight + (lvLunchMeals.getDividerHeight() * (mealsAmount)));
-            }
-            else {
-                for (int i = 0; i < 3; i++) {
-                    View listItem = lunchMealListAdapter.getView(i, null, lvLunchMeals);
-                    listItem.measure(0, 0);
-                    totalHeight += listItem.getMeasuredHeight();
-                }
-                params.height = (totalHeight + (lvLunchMeals.getDividerHeight() * 3));
-            }
-            lvLunchMeals.setLayoutParams(params);
+        int visibleRows = Math.min(meals.size(), 3);
+        int totalHeight = 0;
+        for (int i = 0; i < visibleRows; i++) {
+            View listItem = adapter.getView(i, null, listView);
+            listItem.measure(0, 0);
+            totalHeight += listItem.getMeasuredHeight();
         }
-        else
-            lvLunchMeals.setVisibility(View.GONE);
+        ViewGroup.LayoutParams params = listView.getLayoutParams();
+        params.height = totalHeight + (listView.getDividerHeight() * visibleRows);
+        listView.setLayoutParams(params);
+    }
 
-        if(todayMenu.hasDinner()){
-            lvDinnerMeals.setVisibility(View.VISIBLE);
-            dinnerMealListAdapter = new MealCirclesListAdapter(getActivity(), todayMenu.getDinnerAsMealsTypeOnly());
-            lvDinnerMeals.setAdapter(dinnerMealListAdapter);
-
-            lvDinnerMeals.setOnItemClickListener(new AdapterView.OnItemClickListener() {
-                @Override
-                public void onItemClick(AdapterView<?> adapterView, View view, int i, long l) {
-                    Meal selectedItem = (Meal) adapterView.getItemAtPosition(i);
-
-                    mealOverviewFragment = new MealOverviewFragment(selectedItem, "Dinner");
-                    getActivity().getSupportFragmentManager().beginTransaction().replace(R.id.mainActivityFrameLayout, mealOverviewFragment).commit();
-                }
-            });
-
-            lvDinnerMeals.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
-                @Override
-                public boolean onItemLongClick(AdapterView<?> parent, View view, int position, long id) {
-                    Meal selectedItem = (Meal) parent.getItemAtPosition(position);
-
-                    removeMealFromDailyMenuAlertDialog(selectedItem, "Dinner");
-                    return true;
-                }
-            });
-
-            totalHeight = 0;
-            mealsAmount = todayMenu.getDinner().size();
-
-            ViewGroup.LayoutParams params = lvDinnerMeals.getLayoutParams();
-            if(mealsAmount < 3) {
-                for (int i = 0; i < mealsAmount; i++) {
-                    View listItem = dinnerMealListAdapter.getView(i, null, lvDinnerMeals);
-                    listItem.measure(0, 0);
-                    totalHeight += listItem.getMeasuredHeight();
-                }
-                params.height = (totalHeight + (lvDinnerMeals.getDividerHeight() * (mealsAmount)));
-            }
-            else {
-                for (int i = 0; i < 3; i++) {
-                    View listItem = dinnerMealListAdapter.getView(i, null, lvDinnerMeals);
-                    listItem.measure(0, 0);
-                    totalHeight += listItem.getMeasuredHeight();
-                }
-                params.height = (totalHeight + (lvDinnerMeals.getDividerHeight() * 3));
-            }
-            lvDinnerMeals.setLayoutParams(params);
-        }
-        else
-            lvDinnerMeals.setVisibility(View.GONE);
-
+    private void updateDailyTotals() {
         long ateCal = Math.round(todayMenu.getTotalCalories());
         long atePro = Math.round(todayMenu.getTotalProteins());
         long ateFat = Math.round(todayMenu.getTotalFats());
@@ -352,13 +198,9 @@ public class HomeFragment extends Fragment implements View.OnClickListener {
         return label + ": " + ate + " / " + target + " " + unit + " (+" + extra + " over)";
     }
 
-
-
     @Override
     public void onClick(View v) {
-        int viewId = v.getId();
-
-        if(viewId == btSelectDailyMenuDate.getId())
+        if (v.getId() == btSelectDailyMenuDate.getId())
             showDatePickerForChoosingTodayMenu();
     }
 }

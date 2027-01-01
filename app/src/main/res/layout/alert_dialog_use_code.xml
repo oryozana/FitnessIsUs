@@ -24,7 +24,6 @@
             android:id="@+id/etEnterCode"
             android:layout_width="125pt"
             android:layout_height="wrap_content"
-            android:ems="10"
             android:inputType="textPersonName"
             android:hint="Code: " />
 
@@ -206,7 +205,6 @@
             android:id="@+id/etCodeMealRename"
             android:layout_width="125pt"
             android:layout_height="wrap_content"
-            android:ems="10"
             android:inputType="textPersonName"
             android:hint="New meal name: " />
 

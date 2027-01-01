@@ -41,16 +41,12 @@ public class Ingredient extends Food {
         super(name, proteins, fats, calories);
         roundValues();
 
-        String customIngredientName;
         try {
-            if(name.contains(" ")){
-                customIngredientName = name.replaceAll(" ", "_");
-                this.imgId = context.getResources().getIdentifier(customIngredientName, "drawable", context.getPackageName());
-            }
-            else
-                this.imgId = context.getResources().getIdentifier(name, "drawable", context.getPackageName());
-        }
-        catch (NullPointerException e) {
+            String resourceName = name.replace(" ", "_");
+            int resId = context.getResources().getIdentifier(resourceName, "drawable", context.getPackageName());
+            if (resId != 0)
+                this.imgId = resId;
+        } catch (NullPointerException e) {
             e.printStackTrace();
         }
 
@@ -210,10 +206,5 @@ public class Ingredient extends Food {
         new Ingredient("canola oil", 0, 92, 828);
 
         Ingredient.context = null;
-    }
-
-    @Override
-    public String toString() {
-        return super.toString();
     }
 }

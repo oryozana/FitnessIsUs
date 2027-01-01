@@ -50,7 +50,7 @@ import java.util.ArrayList;
 public class CustomMealsFragment extends Fragment implements View.OnClickListener {
     NetworkConnectionReceiver networkConnectionReceiver;
 
-    MainActivity.UploadInfoTask uploadInfoTask;
+    UploadInfoTask uploadInfoTask;
 
     Button btSendToCustomSelection, btShowMealInfo, btSaveCustomMeal, btUseCodeAlertDialog;
     LinearLayout customMealsAdditionsLinearLayout;
@@ -334,19 +334,19 @@ public class CustomMealsFragment extends Fragment implements View.OnClickListene
 
         View customAlertDialog = LayoutInflater.from(getActivity()).inflate(R.layout.alert_dialog_ingredient_overview, null);
         TextView tvAlertDialogIngredientName = (TextView) customAlertDialog.findViewById(R.id.tvAlertDialogIngredientName);
-        tvAlertDialogIngredientName.setText("Name: " + ingredient.getName());
+        tvAlertDialogIngredientName.setText(FormatUtils.capitalize(ingredient.getName()));
         TextView tvAlertDialogIngredientCalories = (TextView) customAlertDialog.findViewById(R.id.tvAlertDialogIngredientCalories);
-        tvAlertDialogIngredientCalories.setText("Calories: " + ingredient.getCalories());
+        tvAlertDialogIngredientCalories.setText("Calories: " + Math.round(ingredient.getCalories()) + " kcal");
         TextView tvAlertDialogIngredientProteins = (TextView) customAlertDialog.findViewById(R.id.tvAlertDialogIngredientProteins);
-        tvAlertDialogIngredientProteins.setText("Proteins: " + ingredient.getProteins());
+        tvAlertDialogIngredientProteins.setText("Protein: " + FormatUtils.formatDecimal(ingredient.getProteins()) + " g");
         TextView tvAlertDialogIngredientFats = (TextView) customAlertDialog.findViewById(R.id.tvAlertDialogIngredientFats);
-        tvAlertDialogIngredientFats.setText("Fats: " + ingredient.getFats());
+        tvAlertDialogIngredientFats.setText("Fats: " + FormatUtils.formatDecimal(ingredient.getFats()) + " g");
 
         ImageView ivAlertDialogIngredientImage = (ImageView) customAlertDialog.findViewById(R.id.ivAlertDialogIngredientImage);
         ivAlertDialogIngredientImage.setImageResource(ingredient.getImgId());
 
         LinearLayout alertDialogMealSelectionLinearLayout = (LinearLayout) customAlertDialog.findViewById(R.id.alertDialogMealSelectionLinearLayout);
-        alertDialogMealSelectionLinearLayout.setVisibility(View.INVISIBLE);
+        alertDialogMealSelectionLinearLayout.setVisibility(View.GONE);
 
         EditText etAlertDialogIngredientGrams = customAlertDialog.findViewById(R.id.etAlertDialogIngredientGrams);
         etAlertDialogIngredientGrams.setText((int) ingredient.getGrams() + "");
@@ -356,16 +356,16 @@ public class CustomMealsFragment extends Fragment implements View.OnClickListene
 
             @Override
             public void onTextChanged(CharSequence s, int start, int before, int count) {
-                if(!etAlertDialogIngredientGrams.getText().toString().equals("")){
-                    tmpIngredient.setGrams(Integer.parseInt(etAlertDialogIngredientGrams.getText().toString()));
-                    tvAlertDialogIngredientCalories.setText("Calories: " + tmpIngredient.getCalories());
-                    tvAlertDialogIngredientProteins.setText("Proteins: " + tmpIngredient.getProteins());
-                    tvAlertDialogIngredientFats.setText("Fats: " + tmpIngredient.getFats());
-                }
-                else{
-                    tvAlertDialogIngredientCalories.setText("Calories: 0");
-                    tvAlertDialogIngredientProteins.setText("Proteins: 0");
-                    tvAlertDialogIngredientFats.setText("Fats: 0");
+                int grams = FormatUtils.parseInt(etAlertDialogIngredientGrams.getText().toString(), 0);
+                if (grams > 0) {
+                    tmpIngredient.setGrams(grams);
+                    tvAlertDialogIngredientCalories.setText("Calories: " + Math.round(tmpIngredient.getCalories()) + " kcal");
+                    tvAlertDialogIngredientProteins.setText("Protein: " + FormatUtils.formatDecimal(tmpIngredient.getProteins()) + " g");
+                    tvAlertDialogIngredientFats.setText("Fats: " + FormatUtils.formatDecimal(tmpIngredient.getFats()) + " g");
+                } else {
+                    tvAlertDialogIngredientCalories.setText("Calories: 0 kcal");
+                    tvAlertDialogIngredientProteins.setText("Protein: 0 g");
+                    tvAlertDialogIngredientFats.setText("Fats: 0 g");
                 }
             }
 
@@ -380,32 +380,29 @@ public class CustomMealsFragment extends Fragment implements View.OnClickListene
         btAlertDialogConfirmIngredient.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                boolean passTests = true;
-                if(etAlertDialogIngredientGrams.getText().toString().replaceAll(" ", "").equals("")){
+                int grams = FormatUtils.parseInt(etAlertDialogIngredientGrams.getText().toString(), -1);
+                if (grams < 0) {
                     Toast.makeText(getActivity(), "Must enter grams value first.", Toast.LENGTH_SHORT).show();
-                    passTests = false;
+                    return;
                 }
-
-                if(etAlertDialogIngredientGrams.getText().toString().equals("0") && passTests) {
+                if (grams == 0) {
                     Toast.makeText(getActivity(), "Must be more than 0 grams.", Toast.LENGTH_SHORT).show();
-                    passTests = false;
+                    return;
                 }
 
-                if(passTests){
-                    int grams = Integer.parseInt(etAlertDialogIngredientGrams.getText().toString());
-                    Ingredient tmpIngredient2 = new Ingredient(Ingredient.getIngredientByName(ingredient.getName()), grams);
+                Ingredient updated = new Ingredient(Ingredient.getIngredientByName(ingredient.getName()), grams);
 
-                    Meal tmpMeal = new Meal(DailyMenu.getCustomMeal().getName(), DailyMenu.getCustomMeal().getNeededIngredientsForMeal2());
-                    tmpMeal.removeNeededIngredientForMeal(ingredient);
+                Meal tmpMeal = new Meal(DailyMenu.getCustomMeal().getName(), DailyMenu.getCustomMeal().getNeededIngredientsForMeal2());
+                tmpMeal.removeNeededIngredientForMeal(ingredient);
 
-                    if(tmpMeal.canAddIngredient(getActivity(), tmpIngredient2)) {
-                        DailyMenu.getCustomMeal().removeNeededIngredientForMeal(ingredient);
-                        DailyMenu.getCustomMeal().addNeededIngredientForMeal(getActivity(), tmpIngredient2, "Ingredient successfully changed.");
-                    }
-
-                    customMealIngredientsAdapter.notifyDataSetChanged();
-                    ad.cancel();
+                if (tmpMeal.canAddIngredient(getActivity(), updated)) {
+                    DailyMenu.getCustomMeal().removeNeededIngredientForMeal(ingredient);
+                    DailyMenu.getCustomMeal().addNeededIngredientForMeal(getActivity(), updated, "Ingredient successfully changed.");
                 }
+
+                customMealIngredientsAdapter.notifyDataSetChanged();
+                updateCustomMealSummary();
+                ad.cancel();
             }
         });
 
@@ -783,7 +780,7 @@ public class CustomMealsFragment extends Fragment implements View.OnClickListene
                     DailyMenu.getTodayMenu().addMealByMealName(getActivity(), selectedMeal, codeMeal);
                     DailyMenu.saveDailyMenuIntoFile(DailyMenu.getTodayMenu(), getActivity());
 
-                    uploadInfoTask = new MainActivity.UploadInfoTask(getActivity());
+                    uploadInfoTask = new UploadInfoTask(getActivity());
                     uploadInfoTask.execute();
                 }
                 else

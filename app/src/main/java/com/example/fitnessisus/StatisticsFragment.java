@@ -204,7 +204,7 @@ public class StatisticsFragment extends Fragment {
         tvTarget.setText("Target: " + targetRounded + " " + unit);
         tvAte.setText("You ate: " + ateRounded + " " + unit);
 
-        int pct = target > 0 ? (int) Math.round((ate / target) * 100.0) : 0;
+        int pct = FormatUtils.safePercentage(ate, target);
         tvPct.setText(pct + "%");
 
         long diff = targetRounded - ateRounded;
