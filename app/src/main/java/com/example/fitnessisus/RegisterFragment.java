@@ -3,11 +3,6 @@ package com.example.fitnessisus;
 import android.content.Intent;
 import android.os.Bundle;
 import android.util.Patterns;
-
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
-import androidx.fragment.app.Fragment;
-
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -17,41 +12,39 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.Toast;
 
-import com.google.android.gms.tasks.OnCompleteListener;
-import com.google.android.gms.tasks.Task;
-import com.google.firebase.database.DataSnapshot;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
+
+import com.google.firebase.FirebaseNetworkException;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseAuthUserCollisionException;
+import com.google.firebase.auth.FirebaseAuthWeakPasswordException;
+import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 
-import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
 
 public class RegisterFragment extends Fragment implements View.OnClickListener {
 
-    EditText etGetUsername, etGetPassword, etGetEmail, etGetStartingWeight;
-    EditText etGetTargetCalories, etGetTargetProteins, etGetTargetFats;
-    LinearLayout linearLayout, registerLoadingLinearLayout;
-    CheckBox cbRememberRegisteredUserInLocalDatabase;
-    Button btRegister, btGetHelpCreatingAPlan;
+    private EditText etGetUsername, etGetPassword, etGetEmail, etGetStartingWeight;
+    private EditText etGetTargetCalories, etGetTargetProteins, etGetTargetFats;
+    private LinearLayout linearLayout, registerLoadingLinearLayout;
+    private CheckBox cbRememberRegisteredUserInLocalDatabase;
+    private Button btRegister, btGetHelpCreatingAPlan;
 
-    FileAndDatabaseHelper fileAndDatabaseHelper;
+    private FileAndDatabaseHelper fileAndDatabaseHelper;
+    private FirebaseAuth firebaseAuth;
 
-    Plan currentGeneratedPlan;
-    String chosenGoal = "Custom";
+    private Plan currentGeneratedPlan;
+    private String chosenGoal = "Custom";
+    private final int userPicturesAmount = 10;
+    private final String pattern = "^[a-zA-Z0-9 ]+$";
 
-    ArrayList<String> usernamesList = new ArrayList<String>();
-    int userPicturesAmount = 10;
-
-    FirebaseDatabase usersDb;
-    DatabaseReference databaseReference;
-
-    String pattern = "^[a-zA-Z0-9 ]+$";
-
-    Intent me;
-
-    @Override
-    public void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-    }
+    private Intent me;
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
@@ -62,155 +55,198 @@ public class RegisterFragment extends Fragment implements View.OnClickListener {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        me = getActivity().getIntent();
-
-        registerLoadingLinearLayout = (LinearLayout) view.findViewById(R.id.registerLoadingLinearLayout);
-        linearLayout = (LinearLayout) view.findViewById(R.id.registerLinearLayout);
-
-        etGetUsername = (EditText) view.findViewById(R.id.etGetUsername);
-        etGetPassword = (EditText) view.findViewById(R.id.etGetPassword);
-        etGetEmail = (EditText) view.findViewById(R.id.etGetEmail);
-        etGetStartingWeight = (EditText) view.findViewById(R.id.etGetStartingWeight);
-
-        etGetTargetCalories = (EditText) view.findViewById(R.id.etGetTargetCalories);
-        etGetTargetProteins = (EditText) view.findViewById(R.id.etGetTargetProteins);
-        etGetTargetFats = (EditText) view.findViewById(R.id.etGetTargetFats);
-
-        btGetHelpCreatingAPlan = (Button) view.findViewById(R.id.btGetHelpCreatingAPlan);
-        btGetHelpCreatingAPlan.setOnClickListener(this);
-        btRegister = (Button) view.findViewById(R.id.btRegister);
-        btRegister.setOnClickListener(this);
-
-        cbRememberRegisteredUserInLocalDatabase = (CheckBox) view.findViewById(R.id.cbRememberRegisteredUserInLocalDatabase);
-
+        me = requireActivity().getIntent();
+        firebaseAuth = FirebaseAuth.getInstance();
         fileAndDatabaseHelper = new FileAndDatabaseHelper(getActivity(), me);
 
-        getAllExistingUsernames();
+        registerLoadingLinearLayout = view.findViewById(R.id.registerLoadingLinearLayout);
+        linearLayout = view.findViewById(R.id.registerLinearLayout);
+
+        etGetUsername = view.findViewById(R.id.etGetUsername);
+        etGetPassword = view.findViewById(R.id.etGetPassword);
+        etGetEmail = view.findViewById(R.id.etGetEmail);
+        etGetStartingWeight = view.findViewById(R.id.etGetStartingWeight);
+
+        etGetTargetCalories = view.findViewById(R.id.etGetTargetCalories);
+        etGetTargetProteins = view.findViewById(R.id.etGetTargetProteins);
+        etGetTargetFats = view.findViewById(R.id.etGetTargetFats);
+
+        btGetHelpCreatingAPlan = view.findViewById(R.id.btGetHelpCreatingAPlan);
+        btGetHelpCreatingAPlan.setOnClickListener(this);
+        btRegister = view.findViewById(R.id.btRegister);
+        btRegister.setOnClickListener(this);
+
+        cbRememberRegisteredUserInLocalDatabase = view.findViewById(R.id.cbRememberRegisteredUserInLocalDatabase);
     }
 
-    public void createUserAndUserPlan(){
-        if(passUserInfoTests()){  // Not to be included in the User(dataSnapshot) builder.
-            String targetCalories = etGetTargetCalories.getText().toString();
-            String targetProteins = etGetTargetProteins.getText().toString();
-            String targetFats = etGetTargetFats.getText().toString();
-            Plan userPlan = new Plan(targetCalories, targetProteins, targetFats);
-
-            if(Plan.isTheSamePlan(userPlan, currentGeneratedPlan))
-                userPlan.setGoal(chosenGoal);
-
-            String username = etGetUsername.getText().toString();
-            String password = etGetPassword.getText().toString();
-            String email = etGetEmail.getText().toString();
-            double startingWeight = Double.parseDouble(etGetStartingWeight.getText().toString());
-
-            int profilePictureId = getResources().getIdentifier("user_picture_" + (((int)(Math.random() * userPicturesAmount)) + 1), "drawable", getActivity().getPackageName());
-            User user = new User(username, password, email, startingWeight, userPlan, profilePictureId, DailyMenu.generateEmptyDailyMenuDescriptionForFiles());
-
-            linearLayout.setVisibility(View.GONE);
-            registerLoadingLinearLayout.setVisibility(View.VISIBLE);
-
-            saveUserInFirebaseAndAsPrimaryUserIfNeeded(user);
-        }
+    private void setLoading(boolean loading) {
+        if (registerLoadingLinearLayout == null || linearLayout == null)
+            return;
+        registerLoadingLinearLayout.setVisibility(loading ? View.VISIBLE : View.GONE);
+        linearLayout.setVisibility(loading ? View.GONE : View.VISIBLE);
     }
 
-    public void saveUserInFirebaseAndAsPrimaryUserIfNeeded(User user){
-        usersDb = FirebaseDatabase.getInstance();
-        databaseReference = usersDb.getReference("users");
-        databaseReference.child(user.getUsername()).setValue(user).addOnCompleteListener(new OnCompleteListener<Void>() {
-            @Override
-            public void onComplete(@NonNull Task<Void> task) {
-                if(isAdded() && isVisible() && getUserVisibleHint()) {
-                    if (task.isSuccessful()) {
-                        Toast.makeText(getActivity(), "User successfully created.", Toast.LENGTH_SHORT).show();
+    public void createUserAndUserPlan() {
+        if (!passUserInfoTests())
+            return;
 
-                        fileAndDatabaseHelper.removePrimaryUser();
-                        if (cbRememberRegisteredUserInLocalDatabase.isChecked())
-                            fileAndDatabaseHelper.setPrimaryUser(user);
+        String username = etGetUsername.getText().toString().trim();
+        String usernameKey = User.normalizeUsernameKey(username);
+        String password = etGetPassword.getText().toString();
+        String email = etGetEmail.getText().toString().trim().toLowerCase(Locale.ROOT);
+        double startingWeight = FormatUtils.parseDouble(etGetStartingWeight.getText().toString(), 0);
 
-                        User.setCurrentUser(user);
-                        DailyMenu.restartDailyMenusFile(getActivity());
-                        DailyMenu.setTodayMenu(null);
-                        DailyMenu.setDailyMenus(getActivity());
-                        DailyMenu.saveDailyMenuIntoFile(DailyMenu.generateDailyMenuObjectFromFile(DailyMenu.generateEmptyDailyMenuDescriptionForFiles()), getActivity());
+        String targetCalories = etGetTargetCalories.getText().toString().trim();
+        String targetProteins = etGetTargetProteins.getText().toString().trim();
+        String targetFats = etGetTargetFats.getText().toString().trim();
 
-                        me.setClass(getActivity(), MainActivity.class);
-                        startActivity(me);
-                    } else
-                        Toast.makeText(getActivity(), "Failed to create user, please try again.", Toast.LENGTH_SHORT).show();
+        Plan userPlan = new Plan(targetCalories, targetProteins, targetFats);
+        if (Plan.isTheSamePlan(userPlan, currentGeneratedPlan))
+            userPlan.setGoal(chosenGoal);
+
+        int profilePictureId = getResources().getIdentifier(
+                "user_picture_" + (((int) (Math.random() * userPicturesAmount)) + 1),
+                "drawable",
+                requireActivity().getPackageName()
+        );
+
+        setLoading(true);
+
+        DatabaseReference usernameRef = FirebaseDatabase.getInstance().getReference("usernames").child(usernameKey);
+        usernameRef.get().addOnCompleteListener(checkTask -> {
+            if (!isAdded())
+                return;
+
+            if (!checkTask.isSuccessful()) {
+                setLoading(false);
+                Toast.makeText(getActivity(), "Failed to check username, please try again.", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            if (checkTask.getResult().exists()) {
+                setLoading(false);
+                Toast.makeText(getActivity(), "Username already exists.", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            firebaseAuth.createUserWithEmailAndPassword(email, password).addOnCompleteListener(authTask -> {
+                if (!isAdded())
+                    return;
+
+                if (!authTask.isSuccessful() || firebaseAuth.getCurrentUser() == null) {
+                    setLoading(false);
+                    Exception e = authTask.getException();
+                    if (e instanceof FirebaseAuthUserCollisionException) {
+                        Toast.makeText(getActivity(), "An account with this email already exists.", Toast.LENGTH_SHORT).show();
+                    } else if (e instanceof FirebaseAuthWeakPasswordException) {
+                        Toast.makeText(getActivity(), "Password should be at least 6 characters.", Toast.LENGTH_SHORT).show();
+                    } else if (e instanceof FirebaseNetworkException) {
+                        Toast.makeText(getActivity(), "No internet connection.", Toast.LENGTH_SHORT).show();
+                    } else {
+                        Toast.makeText(getActivity(), "Failed to create account: " + (e != null ? e.getMessage() : "unknown error"), Toast.LENGTH_LONG).show();
+                    }
+                    return;
                 }
+
+                FirebaseUser fbUser = firebaseAuth.getCurrentUser();
+                String uid = fbUser.getUid();
+                User user = new User(uid, username, email, startingWeight, userPlan, profilePictureId,
+                        DailyMenu.generateEmptyDailyMenuDescriptionForFiles());
+
+                saveUserProfileInFirebase(fbUser, user, usernameKey);
+            });
+        });
+    }
+
+    private void saveUserProfileInFirebase(FirebaseUser fbUser, User user, String usernameKey) {
+        DatabaseReference rootRef = FirebaseDatabase.getInstance().getReference();
+
+        Map<String, Object> usernameEntry = new HashMap<>();
+        usernameEntry.put("uid", user.getUid());
+        usernameEntry.put("email", user.getEmail());
+
+        Map<String, Object> updates = new HashMap<>();
+        updates.put("users/" + user.getUid(), user);
+        updates.put("usernames/" + usernameKey, usernameEntry);
+
+        rootRef.updateChildren(updates).addOnCompleteListener(task -> {
+            if (!isAdded())
+                return;
+
+            if (task.isSuccessful()) {
+                Toast.makeText(getActivity(), "User successfully created.", Toast.LENGTH_SHORT).show();
+
+                fileAndDatabaseHelper.removePrimaryUser();
+                if (cbRememberRegisteredUserInLocalDatabase.isChecked())
+                    fileAndDatabaseHelper.setPrimaryUser(user);
+
+                User.setCurrentUser(user);
+                DailyMenu.restartDailyMenusFile(getActivity());
+                DailyMenu.setTodayMenu(null);
+                DailyMenu.setDailyMenus(getActivity());
+                DailyMenu.saveDailyMenuIntoFile(
+                        DailyMenu.generateDailyMenuObjectFromFile(DailyMenu.generateEmptyDailyMenuDescriptionForFiles()),
+                        getActivity()
+                );
+
+                me.setClass(requireActivity(), MainActivity.class);
+                startActivity(me);
+            } else {
+                // Roll back newly created Auth user if database write failed
+                fbUser.delete().addOnCompleteListener(delTask -> firebaseAuth.signOut());
+                setLoading(false);
+                Toast.makeText(getActivity(), "Failed to save profile, please try again.", Toast.LENGTH_SHORT).show();
             }
         });
     }
 
-    public boolean passUserInfoTests(){
-        boolean passTests = true;
-
-        if(etGetUsername.getText().toString().replaceAll(" ", "").equals("")){
+    public boolean passUserInfoTests() {
+        String username = etGetUsername.getText().toString().trim();
+        if (username.isEmpty()) {
             Toast.makeText(getActivity(), "One or more of the fields is empty.", Toast.LENGTH_SHORT).show();
-            passTests = false;
+            return false;
         }
-        else{
-            if(isUserAlreadyExistsInFirebase(etGetUsername.getText().toString())){
-                Toast.makeText(getActivity(), "Username already exists.", Toast.LENGTH_SHORT).show();
-                passTests = false;
-            }
-
-            if(!etGetUsername.getText().toString().matches(pattern) && passTests){
-                Toast.makeText(getActivity(), "Username can contain letters and numbers only.", Toast.LENGTH_SHORT).show();
-                passTests = false;
-            }
+        if (username.length() < 3 || username.length() > 20) {
+            Toast.makeText(getActivity(), "Username should be 3 to 20 characters long.", Toast.LENGTH_SHORT).show();
+            return false;
+        }
+        if (!username.matches(pattern)) {
+            Toast.makeText(getActivity(), "Username can only contain letters, numbers, and spaces.", Toast.LENGTH_SHORT).show();
+            return false;
         }
 
-        if(etGetPassword.getText().toString().replaceAll(" ", "").equals("") && passTests) {
+        String password = etGetPassword.getText().toString();
+        if (password.trim().isEmpty()) {
             Toast.makeText(getActivity(), "One or more of the fields is empty.", Toast.LENGTH_SHORT).show();
-            passTests = false;
+            return false;
         }
-        else{
-            if(etGetPassword.getText().toString().length() < 4 && passTests){
-                Toast.makeText(getActivity(), "Password should be at least 4 characters wide.", Toast.LENGTH_SHORT).show();
-                passTests = false;
-            }
-
-            if(etGetPassword.getText().toString().length() > 16 && passTests){
-                Toast.makeText(getActivity(), "Password should be at most 16 characters wide.", Toast.LENGTH_SHORT).show();
-                passTests = false;
-            }
+        if (password.length() < 6 || password.length() > 32) {
+            Toast.makeText(getActivity(), "Password should be 6 to 32 characters long.", Toast.LENGTH_SHORT).show();
+            return false;
         }
 
-        if(etGetEmail.getText().toString().replaceAll(" ", "").equals("") && passTests) {
+        String email = etGetEmail.getText().toString().trim();
+        if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+            Toast.makeText(getActivity(), "Email address not valid.", Toast.LENGTH_SHORT).show();
+            return false;
+        }
+
+        String weightText = etGetStartingWeight.getText().toString().trim();
+        if (weightText.isEmpty() || weightText.equals(".")) {
             Toast.makeText(getActivity(), "One or more of the fields is empty.", Toast.LENGTH_SHORT).show();
-            passTests = false;
+            return false;
         }
-        else if (passTests) {
-            String email = etGetEmail.getText().toString().trim();
-            if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-                Toast.makeText(getActivity(), "Email address not valid.", Toast.LENGTH_SHORT).show();
-                passTests = false;
-            }
+        double weight = FormatUtils.parseDouble(weightText, -1);
+        if (weight <= 0 || weight >= 500) {
+            Toast.makeText(getActivity(), "Starting weight should be between 0 to 500 kg.", Toast.LENGTH_SHORT).show();
+            return false;
         }
 
-        if (passTests) {
-            String weightText = etGetStartingWeight.getText().toString().trim();
-            if (weightText.isEmpty() || weightText.equals(".")) {
-                Toast.makeText(getActivity(), "One or more of the fields is empty.", Toast.LENGTH_SHORT).show();
-                passTests = false;
-            } else {
-                double weight = FormatUtils.parseDouble(weightText, -1);
-                if (weight <= 0 || weight >= 500) {
-                    Toast.makeText(getActivity(), "Starting weight should be between 0 to 500 kg.", Toast.LENGTH_SHORT).show();
-                    passTests = false;
-                }
-            }
-        }
-
-        if (passTests)
-            passTests = validateTargetValue(etGetTargetCalories.getText().toString().trim(), 5000, "Target calories");
-        if (passTests)
-            passTests = validateTargetValue(etGetTargetProteins.getText().toString().trim(), 1000, "Target proteins");
-        if (passTests)
-            passTests = validateTargetValue(etGetTargetFats.getText().toString().trim(), 1000, "Target fats");
-
-        return passTests;
+        if (!validateTargetValue(etGetTargetCalories.getText().toString().trim(), 5000, "Target calories"))
+            return false;
+        if (!validateTargetValue(etGetTargetProteins.getText().toString().trim(), 1000, "Target proteins"))
+            return false;
+        return validateTargetValue(etGetTargetFats.getText().toString().trim(), 1000, "Target fats");
     }
 
     private boolean validateTargetValue(String raw, double maxExclusive, String label) {
@@ -231,34 +267,7 @@ public class RegisterFragment extends Fragment implements View.OnClickListener {
         return true;
     }
 
-    public boolean isUserAlreadyExistsInFirebase(String username){
-        for(int i = 0; i < usernamesList.size(); i++){
-            if(usernamesList.get(i).equals(username))
-                return true;
-        }
-        return false;
-    }
-
-    public void getAllExistingUsernames(){
-        databaseReference = FirebaseDatabase.getInstance().getReference("users");
-        databaseReference.get().addOnCompleteListener(new OnCompleteListener<DataSnapshot>() {
-            @Override
-            public void onComplete(@NonNull Task<DataSnapshot> task) {
-                if(isAdded() && isVisible() && getUserVisibleHint()) {
-                    if (task.isSuccessful()) {
-                        if (task.getResult().exists()) {
-                            DataSnapshot dataSnapshot = task.getResult();
-                            for (DataSnapshot user : dataSnapshot.getChildren())
-                                usernamesList.add(user.getKey());
-                        }
-                    } else
-                        Toast.makeText(getActivity(), "Failed to load users.", Toast.LENGTH_SHORT).show();
-                }
-            }
-        });
-    }
-
-    public void generatePlanAlertDialog(){
+    public void generatePlanAlertDialog() {
         String initialWeight = etGetStartingWeight.getText().toString().trim();
         PlanGeneratorDialog.show(requireContext(), initialWeight, selected -> {
             currentGeneratedPlan = selected;
@@ -273,10 +282,10 @@ public class RegisterFragment extends Fragment implements View.OnClickListener {
     public void onClick(View v) {
         int viewId = v.getId();
 
-        if(viewId == btGetHelpCreatingAPlan.getId())
+        if (viewId == btGetHelpCreatingAPlan.getId())
             generatePlanAlertDialog();
 
-        if(viewId == btRegister.getId())
+        if (viewId == btRegister.getId())
             createUserAndUserPlan();
     }
 }

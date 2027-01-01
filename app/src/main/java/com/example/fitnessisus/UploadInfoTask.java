@@ -1,7 +1,6 @@
 package com.example.fitnessisus;
 
 import android.content.Context;
-import android.content.Intent;
 import android.os.AsyncTask;
 import android.os.Handler;
 import android.os.Looper;
@@ -13,6 +12,8 @@ import com.google.android.gms.tasks.OnCompleteListener;
 import com.google.android.gms.tasks.OnFailureListener;
 import com.google.android.gms.tasks.OnSuccessListener;
 import com.google.android.gms.tasks.Task;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseException;
 import com.google.firebase.database.DatabaseReference;
@@ -41,7 +42,8 @@ public class UploadInfoTask extends AsyncTask<Void, Void, Void> {
     protected Void doInBackground(Void... voids) {
         try {
             User user = User.getCurrentUser();
-            if (!isAlreadyRunning && todayMenu != null && todayMenu.isNeedToBeSaved() && user != null) {
+            FirebaseUser fbUser = FirebaseAuth.getInstance().getCurrentUser();
+            if (!isAlreadyRunning && todayMenu != null && todayMenu.isNeedToBeSaved() && user != null && fbUser != null) {
                 user.downloadUserDailyMenusFromTemporaryFile(context);
                 User.setCurrentUser(user);
                 startUpdateDailyMenusPreparations(0);
@@ -57,59 +59,46 @@ public class UploadInfoTask extends AsyncTask<Void, Void, Void> {
 
     private void startUpdateDailyMenusPreparations(int counter) {
         User user = User.getCurrentUser();
-        if (user == null)
+        FirebaseUser fbUser = FirebaseAuth.getInstance().getCurrentUser();
+        if (user == null || fbUser == null)
             return;
 
         isAlreadyRunning = true;
         userReference = FirebaseDatabase.getInstance().getReference("users");
 
-        userReference.child(user.getUsername()).get().addOnCompleteListener(new OnCompleteListener<DataSnapshot>() {
+        userReference.child(user.getUid()).get().addOnCompleteListener(new OnCompleteListener<DataSnapshot>() {
             @Override
             public void onComplete(@NonNull Task<DataSnapshot> task) {
                 if (task.isSuccessful()) {
                     if (task.getResult().exists() && MainActivity.isActivityActive() && todayMenu != null) {
                         DataSnapshot dataSnapshot = task.getResult();
-                        if (!user.getPassword().equals(dataSnapshot.child("password").getValue())) {
-                            Toast.makeText(context, "Password has changed from another device.", Toast.LENGTH_SHORT).show();
+                        String[] fbDailyMenus = String.valueOf(dataSnapshot.child("userDailyMenus").getValue()).split(" {7}");
 
-                            FileAndDatabaseHelper helper = new FileAndDatabaseHelper(context);
-                            if (helper.getPrimaryUsername().equals(user.getUsername()))
-                                helper.removePrimaryUser();
-
-                            Intent intent = new Intent(context, LoginAndRegister.class);
-                            DailyMenu.restartDailyMenusFile(context);
-                            DailyMenu.setTodayMenu(null);
-                            User.setCurrentUser(null);
-                            context.startActivity(intent);
-                        } else {
-                            String[] fbDailyMenus = String.valueOf(dataSnapshot.child("userDailyMenus").getValue()).split(" {7}");
-
-                            ArrayList<String> dailyMenus = new ArrayList<>();
-                            for (String dailyMenu : fbDailyMenus) {
-                                if (dailyMenu.contains(" { ") && dailyMenu.contains(" }"))
-                                    dailyMenus.add(dailyMenu);
-                            }
-
-                            int existingIndex = -1;
-                            for (int i = 0; i < dailyMenus.size(); i++) {
-                                DailyMenu tmp = DailyMenu.generateDailyMenuObjectFromFile(dailyMenus.get(i));
-                                if (tmp.getDate().equals(todayMenu.getDate())) {
-                                    existingIndex = i;
-                                    break;
-                                }
-                            }
-
-                            String info = DailyMenu.getTodayMenu().generateDailyMenuDescriptionForFiles();
-                            if (existingIndex >= 0)
-                                dailyMenus.remove(existingIndex);
-                            dailyMenus.add(info);
-
-                            StringBuilder userDailyMenus = new StringBuilder();
-                            for (String dailyMenu : dailyMenus)
-                                userDailyMenus.append(dailyMenu);
-
-                            updateDailyMenusInFirebase(userDailyMenus.toString(), 0);
+                        ArrayList<String> dailyMenus = new ArrayList<>();
+                        for (String dailyMenu : fbDailyMenus) {
+                            if (dailyMenu.contains(" { ") && dailyMenu.contains(" }"))
+                                dailyMenus.add(dailyMenu);
                         }
+
+                        int existingIndex = -1;
+                        for (int i = 0; i < dailyMenus.size(); i++) {
+                            DailyMenu tmp = DailyMenu.generateDailyMenuObjectFromFile(dailyMenus.get(i));
+                            if (tmp.getDate().equals(todayMenu.getDate())) {
+                                existingIndex = i;
+                                break;
+                            }
+                        }
+
+                        String info = DailyMenu.getTodayMenu().generateDailyMenuDescriptionForFiles();
+                        if (existingIndex >= 0)
+                            dailyMenus.remove(existingIndex);
+                        dailyMenus.add(info);
+
+                        StringBuilder userDailyMenus = new StringBuilder();
+                        for (String dailyMenu : dailyMenus)
+                            userDailyMenus.append(dailyMenu);
+
+                        updateDailyMenusInFirebase(userDailyMenus.toString(), 0);
                     } else {
                         isAlreadyRunning = false;
                     }
@@ -124,19 +113,19 @@ public class UploadInfoTask extends AsyncTask<Void, Void, Void> {
 
     private void updateDailyMenusInFirebase(String userDailyMenus, int counter) {
         User currentUser = User.getCurrentUser();
-        if (currentUser == null) {
+        if (currentUser == null || FirebaseAuth.getInstance().getCurrentUser() == null) {
             isAlreadyRunning = false;
             return;
         }
-        String username = currentUser.getUsername();
+        String uid = currentUser.getUid();
 
-        userReference.child(username).child("userDailyMenus").setValue(userDailyMenus)
+        userReference.child(uid).child("userDailyMenus").setValue(userDailyMenus)
                 .addOnSuccessListener(new OnSuccessListener<Void>() {
                     @Override
                     public void onSuccess(Void unused) {
                         if (MainActivity.isActivityActive() && User.getCurrentUser() != null && todayMenu != null) {
                             FileAndDatabaseHelper helper = new FileAndDatabaseHelper(context);
-                            if (helper.hasPrimaryUser() && helper.getPrimaryUsername().equals(username)) {
+                            if (helper.hasPrimaryUser() && helper.getPrimaryUserUid().equals(uid)) {
                                 helper.updatePrimaryUserDailyMenus(userDailyMenus);
                             }
                             todayMenu.setIsNeedToBeSaved(false);
