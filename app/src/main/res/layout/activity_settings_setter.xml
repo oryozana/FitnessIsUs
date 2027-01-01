@@ -5,7 +5,6 @@
     android:id="@+id/settingsSetterRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/settings_setter_background"
     android:gravity="center|top"
     tools:context=".SettingsSetter">
 
@@ -17,6 +16,14 @@
         android:layout_alignParentTop="true"
         android:layout_alignParentEnd="true"
         android:layout_alignParentBottom="true" />
+
+    <ImageView
+        android:id="@+id/settingsSetterBackgroundImage"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop"
+        android:src="@drawable/settings_setter_background" />
 
     <View
         android:layout_width="match_parent"
