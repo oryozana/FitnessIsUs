@@ -391,6 +391,7 @@ public class RegisterFragment extends Fragment implements View.OnClickListener {
                     ibtNextPlan.setVisibility(View.VISIBLE);
 
                     currentPlanIndex = 1;
+                    currentGeneratedPlan = loseWeightPlan;
                 }
             }
         });

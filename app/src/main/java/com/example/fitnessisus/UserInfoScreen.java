@@ -1,18 +1,21 @@
 package com.example.fitnessisus;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.res.Resources;
+import android.media.AudioManager;
 import android.media.MediaPlayer;
 import android.net.ConnectivityManager;
 import android.net.Uri;
 import android.os.Bundle;
-import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuInflater;
@@ -81,19 +84,36 @@ public class UserInfoScreen extends AppCompatActivity implements View.OnClickLis
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        EdgeToEdgeHelper.setup(this);
         setContentView(R.layout.activity_user_info_screen);
+        EdgeToEdgeHelper.applyStatusBarColor(this);
+        EdgeToEdgeHelper.applyAllInsets(this, findViewById(R.id.userInfoScrollView));
+        EdgeToEdgeHelper.applyAllInsets(this, findViewById(R.id.profilePictureSelectionLinearLayout));
+
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (isChoosingProfilePicture)
+                    switchBetweenProfilePictureSelectionAndUserInfoScreen();
+                else {
+                    me.setClass(UserInfoScreen.this, MainActivity.class);
+                    startActivity(me);
+                }
+            }
+        });
 
         me = getIntent();
+        fileAndDatabaseHelper = new FileAndDatabaseHelper(this, me);
         if(me.hasExtra("activeSong"))
             activeSong = (Song) me.getSerializableExtra("activeSong");
         else {
-            FileAndDatabaseHelper fileAndDatabaseHelper = new FileAndDatabaseHelper(UserInfoScreen.this);
             if(fileAndDatabaseHelper.hasCurrentActiveSong())
                 activeSong = fileAndDatabaseHelper.getCurrentActiveSong();
         }
 
         if(User.getCurrentUser() == null){
             logoutUser();
+            finish();
             return;
         }
 
@@ -102,7 +122,11 @@ public class UserInfoScreen extends AppCompatActivity implements View.OnClickLis
         videoView = (VideoView) findViewById(R.id.userInfoScreenVideoView);
 
         ivProfilePicture = (ImageView) findViewById(R.id.ivProfilePicture);
-        ivProfilePicture.setImageResource(user.getProfilePictureId());
+        try {
+            ivProfilePicture.setImageResource(user.getProfilePictureId());
+        } catch (Resources.NotFoundException e) {
+            ivProfilePicture.setImageResource(R.drawable.user_picture_1);
+        }
 
         btSendToProfilePictureSelection = (Button) findViewById(R.id.btSendToProfilePictureSelection);
         btSendToProfilePictureSelection.setOnClickListener(this);
@@ -531,6 +555,7 @@ public class UserInfoScreen extends AppCompatActivity implements View.OnClickLis
                     ibtNextPlan.setVisibility(View.VISIBLE);
 
                     currentPlanIndex = 1;
+                    currentGeneratedPlan = loseWeightPlan;
                 }
             }
         });
@@ -669,7 +694,11 @@ public class UserInfoScreen extends AppCompatActivity implements View.OnClickLis
         adb.setMessage("Username: " + user.getUsername());
 
         final ImageView ivUserImage = new ImageView(UserInfoScreen.this);
-        ivUserImage.setImageResource(user.getProfilePictureId());
+        try {
+            ivUserImage.setImageResource(user.getProfilePictureId());
+        } catch (Resources.NotFoundException e) {
+            ivUserImage.setImageResource(R.drawable.user_picture_1);
+        }
         ivUserImage.setAdjustViewBounds(true);
         ivUserImage.setMaxHeight(1000);
         ivUserImage.setMaxWidth(1000);
@@ -730,7 +759,7 @@ public class UserInfoScreen extends AppCompatActivity implements View.OnClickLis
         DailyMenu.restartDailyMenusFile(UserInfoScreen.this);
         DailyMenu.setTodayMenu(null);
 
-        if(fileAndDatabaseHelper.checkIfPrimaryUserExist()){
+        if(fileAndDatabaseHelper != null && user != null && fileAndDatabaseHelper.checkIfPrimaryUserExist()){
             if(fileAndDatabaseHelper.getPrimaryUsername().equals(user.getUsername()))
                 fileAndDatabaseHelper.removePrimaryUser();
         }
@@ -769,11 +798,10 @@ public class UserInfoScreen extends AppCompatActivity implements View.OnClickLis
                 }
             }
         };
-        IntentFilter networkConnectionFilter = new IntentFilter(ConnectivityManager.CONNECTIVITY_ACTION);
-        registerReceiver(networkConnectionReceiver, networkConnectionFilter);
     }
 
     public void initiateVideoPlayer(){
+        videoView.setAudioFocusRequest(AudioManager.AUDIOFOCUS_NONE);
         Uri uri = Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.user_selection_screen_background_video);
         videoView.setVideoURI(uri);
 
@@ -823,51 +851,74 @@ public class UserInfoScreen extends AppCompatActivity implements View.OnClickLis
     @Override
     protected void onPostResume() {
         super.onPostResume();
-        videoView.resume();
+        if (videoView == null)
+            return;
+        View rootView = findViewById(R.id.userInfoScreenRoot);
         if(!me.getBooleanExtra("useVideos", true)){
-            findViewById(R.id.userInfoScreenVideoView).setBackground(getDrawable(R.drawable.user_info_screen_background));
             videoView.stopPlayback();
+            videoView.setVisibility(View.GONE);
+            rootView.setBackground(getDrawable(R.drawable.user_info_screen_background));
         }
-        else
+        else {
+            rootView.setBackground(null);
+            videoView.setVisibility(View.VISIBLE);
+            videoView.resume();
             videoView.start();
+        }
     }
 
     @Override
     protected void onRestart() {
-        videoView.start();
+        if (videoView != null && me.getBooleanExtra("useVideos", true))
+            videoView.start();
         super.onRestart();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        IntentFilter networkConnectionFilter = new IntentFilter(ConnectivityManager.CONNECTIVITY_ACTION);
-        registerReceiver(networkConnectionReceiver, networkConnectionFilter);
-        mediaPlayer.start();
-        if(!me.getBooleanExtra("playMusic", true)){
-            mediaPlayer.stop();
+        if (networkConnectionReceiver != null) {
+            IntentFilter networkConnectionFilter = new IntentFilter(ConnectivityManager.CONNECTIVITY_ACTION);
+            ContextCompat.registerReceiver(this, networkConnectionReceiver, networkConnectionFilter, ContextCompat.RECEIVER_NOT_EXPORTED);
+        }
+        if (mediaPlayer != null) {
+            if (me.getBooleanExtra("playMusic", true)) {
+                if (!mediaPlayer.isPlaying())
+                    mediaPlayer.start();
+            } else if (mediaPlayer.isPlaying()) {
+                mediaPlayer.pause();
+            }
         }
     }
 
     @Override
     protected void onPause() {
-        try{
-            unregisterReceiver(networkConnectionReceiver);
-        }
-        catch (IllegalArgumentException e){
-            e.getStackTrace();
+        if (networkConnectionReceiver != null) {
+            try{
+                unregisterReceiver(networkConnectionReceiver);
+            }
+            catch (IllegalArgumentException e){
+                e.getStackTrace();
+            }
         }
 
-        videoView.suspend();
-        mediaPlayer.pause();
+        if (videoView != null)
+            videoView.suspend();
+        if (mediaPlayer != null && mediaPlayer.isPlaying())
+            mediaPlayer.pause();
         super.onPause();
     }
 
     @Override
     protected void onDestroy() {
-        videoView.stopPlayback();
-        mediaPlayer.stop();
-        mediaPlayer.release();
+        if (videoView != null)
+            videoView.stopPlayback();
+        if (mediaPlayer != null) {
+            if (mediaPlayer.isPlaying())
+                mediaPlayer.stop();
+            mediaPlayer.release();
+            mediaPlayer = null;
+        }
         super.onDestroy();
     }
 
@@ -910,19 +961,5 @@ public class UserInfoScreen extends AppCompatActivity implements View.OnClickLis
 
         if(viewId == btSetPrimaryUser.getId())
             setPrimaryUser();
-    }
-
-    @Override
-    public boolean onKeyDown(int keyCode, KeyEvent event) {
-        if(keyCode == KeyEvent.KEYCODE_BACK){
-            if(isChoosingProfilePicture)
-                switchBetweenProfilePictureSelectionAndUserInfoScreen();
-            else{
-                me.setClass(UserInfoScreen.this, MainActivity.class);
-                startActivity(me);
-            }
-            return true;
-        }
-        return super.onKeyDown(keyCode, event);
     }
 }

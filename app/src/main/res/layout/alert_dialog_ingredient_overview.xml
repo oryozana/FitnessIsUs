@@ -96,6 +96,7 @@
             android:id="@+id/sAlertDialogSelectMeal"
             android:layout_width="50pt"
             android:layout_height="wrap_content"
+            android:theme="@style/ThemeOverlay.AppCompat.Light"
             android:background="@android:drawable/btn_dropdown"
             android:spinnerMode="dropdown"/>
 

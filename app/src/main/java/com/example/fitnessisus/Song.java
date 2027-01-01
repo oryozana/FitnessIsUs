@@ -1,11 +1,9 @@
 package com.example.fitnessisus;
 
-import androidx.appcompat.app.AppCompatActivity;
-
 import java.io.Serializable;
 import java.util.ArrayList;
 
-public class Song extends AppCompatActivity implements Serializable {
+public class Song implements Serializable {
     private static ArrayList<Song> songs; // Contain every song basic info.
     private final String name;
     private boolean isPlaying;

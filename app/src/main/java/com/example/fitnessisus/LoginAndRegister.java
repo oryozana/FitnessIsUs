@@ -3,9 +3,11 @@ package com.example.fitnessisus;
 import static com.example.fitnessisus.SendNotificationReceiver.CHANNEL_1_ID;
 import static com.example.fitnessisus.SettingsSetter.requestsCodes;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
 
 import android.app.AlarmManager;
 import android.app.NotificationManager;
@@ -14,12 +16,13 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
+import android.media.AudioManager;
 import android.media.MediaPlayer;
 import android.net.ConnectivityManager;
 import android.net.Uri;
 import android.os.Bundle;
-import android.view.KeyEvent;
 import android.view.MenuItem;
+import android.view.View;
 import android.widget.VideoView;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
@@ -48,7 +51,16 @@ public class LoginAndRegister extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        EdgeToEdgeHelper.setup(this);
         setContentView(R.layout.activity_login_and_register);
+        EdgeToEdgeHelper.applyStatusBarColor(this);
+        EdgeToEdgeHelper.applyTopAndSideInsets(this, findViewById(R.id.loginAndRegisterFragmentHolder));
+
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+            }
+        });
 
         me = getIntent();
         if(me.hasExtra("activeSong"))
@@ -152,6 +164,7 @@ public class LoginAndRegister extends AppCompatActivity {
     }
 
     public void initiateVideoPlayer(){
+        videoView.setAudioFocusRequest(AudioManager.AUDIOFOCUS_NONE);
         Uri uri = Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.login_and_register_background_video);
         videoView.setVideoURI(uri);
 
@@ -177,18 +190,24 @@ public class LoginAndRegister extends AppCompatActivity {
     @Override
     protected void onPostResume() {
         super.onPostResume();
-        videoView.resume();
+        View rootView = findViewById(R.id.loginAndRegisterRoot);
         if(!me.getBooleanExtra("useVideos", true)){
-            videoView.setBackground(getDrawable(R.drawable.login_and_register_background));
             videoView.stopPlayback();
+            videoView.setVisibility(View.GONE);
+            rootView.setBackground(getDrawable(R.drawable.login_and_register_background));
         }
-        else
+        else {
+            rootView.setBackground(null);
+            videoView.setVisibility(View.VISIBLE);
+            videoView.resume();
             videoView.start();
+        }
     }
 
     @Override
     protected void onRestart() {
-        videoView.start();
+        if (me.getBooleanExtra("useVideos", true))
+            videoView.start();
         super.onRestart();
     }
 
@@ -197,11 +216,15 @@ public class LoginAndRegister extends AppCompatActivity {
         super.onResume();
 
         IntentFilter networkConnectionFilter = new IntentFilter(ConnectivityManager.CONNECTIVITY_ACTION);
-        registerReceiver(networkConnectionReceiver, networkConnectionFilter);
+        ContextCompat.registerReceiver(this, networkConnectionReceiver, networkConnectionFilter, ContextCompat.RECEIVER_NOT_EXPORTED);
 
-        mediaPlayer.start();
-        if(!me.getBooleanExtra("playMusic", true)){
-            mediaPlayer.stop();
+        if (mediaPlayer != null) {
+            if (me.getBooleanExtra("playMusic", true)) {
+                if (!mediaPlayer.isPlaying())
+                    mediaPlayer.start();
+            } else if (mediaPlayer.isPlaying()) {
+                mediaPlayer.pause();
+            }
         }
     }
 
@@ -215,24 +238,23 @@ public class LoginAndRegister extends AppCompatActivity {
             e.getStackTrace();
         }
 
-        videoView.suspend();
-        mediaPlayer.pause();
+        if (videoView != null)
+            videoView.suspend();
+        if (mediaPlayer != null && mediaPlayer.isPlaying())
+            mediaPlayer.pause();
         super.onPause();
     }
 
     @Override
     protected void onDestroy() {
-        videoView.stopPlayback();
-        mediaPlayer.stop();
-        mediaPlayer.release();
-        super.onDestroy();
-    }
-
-    @Override
-    public boolean onKeyDown(int keyCode, KeyEvent event) {
-        if(keyCode == KeyEvent.KEYCODE_BACK){
-            return true;
+        if (videoView != null)
+            videoView.stopPlayback();
+        if (mediaPlayer != null) {
+            if (mediaPlayer.isPlaying())
+                mediaPlayer.stop();
+            mediaPlayer.release();
+            mediaPlayer = null;
         }
-        return super.onKeyDown(keyCode, event);
+        super.onDestroy();
     }
 }

@@ -2,6 +2,7 @@
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/mainActivityRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:layoutDirection="ltr"
@@ -11,11 +12,16 @@
         android:id="@+id/mainActivityVideoView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_above="@id/bnvMain"
         android:layout_alignParentStart="true"
         android:layout_alignParentTop="true"
         android:layout_alignParentEnd="true"
         android:layout_alignParentBottom="true" />
+
+    <RelativeLayout
+        android:id="@+id/mainActivityContent"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_above="@id/bnvMain">
 
     <TextClock
         android:id="@+id/mainActivityTextClock"
@@ -80,8 +86,8 @@
     <FrameLayout
         android:id="@+id/mainActivityFrameLayout"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_above="@id/bnvMain" />
+        android:layout_height="match_parent" />
+    </RelativeLayout>
 
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bnvMain"

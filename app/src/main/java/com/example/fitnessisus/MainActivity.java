@@ -1,18 +1,20 @@
 package com.example.fitnessisus;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
 
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.media.AudioManager;
 import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
 import android.os.AsyncTask;
-import android.os.Build;
 import android.os.Bundle;
 
 import androidx.annotation.NonNull;
 import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
 
 import android.content.Context;
 import android.content.Intent;
@@ -21,7 +23,6 @@ import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
-import android.view.KeyEvent;
 import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
@@ -53,6 +54,8 @@ import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -104,7 +107,16 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        EdgeToEdgeHelper.setup(this);
         setContentView(R.layout.activity_main);
+        EdgeToEdgeHelper.applyStatusBarColor(this);
+        EdgeToEdgeHelper.applyTopAndSideInsets(this, findViewById(R.id.mainActivityContent));
+
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+            }
+        });
 
         me = getIntent();
         if (me.hasExtra("cameFromLogin")) {
@@ -283,6 +295,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public void initiateVideoPlayer() {
+        videoView.setAudioFocusRequest(AudioManager.AUDIOFOCUS_NONE);
         if (6 <= currentHour && currentHour < 12)
             videoView.setVideoURI(Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.main_activity_morning_background_video));
         if (12 <= currentHour && currentHour < 18)
@@ -349,16 +362,21 @@ public class MainActivity extends AppCompatActivity {
         super.onPostResume();
         isInActivity = true;
 
-        videoView.resume();
-        if (!me.getBooleanExtra("useVideos", true)) { // videoView background cause of the clock.
+        View rootView = findViewById(R.id.mainActivityRoot);
+        if (!me.getBooleanExtra("useVideos", true)) {
             videoView.stopPlayback();
-            videoView.setBackground(getDrawable(R.drawable.main_activity_morning_background));
+            videoView.setVisibility(View.GONE);
+            rootView.setBackground(getDrawable(R.drawable.main_activity_morning_background));
             if (12 <= currentHour && currentHour < 18)
-                videoView.setBackground(getDrawable(R.drawable.main_activity_noon_background));
+                rootView.setBackground(getDrawable(R.drawable.main_activity_noon_background));
             if ((18 <= currentHour && currentHour <= 23) || (0 <= currentHour && currentHour < 6))
-                videoView.setBackground(getDrawable(R.drawable.main_activity_night_background));
-        } else
+                rootView.setBackground(getDrawable(R.drawable.main_activity_night_background));
+        } else {
+            rootView.setBackground(null);
+            videoView.setVisibility(View.VISIBLE);
+            videoView.resume();
             videoView.start();
+        }
     }
 
     @Override
@@ -367,11 +385,15 @@ public class MainActivity extends AppCompatActivity {
         isInActivity = true;
 
         IntentFilter networkConnectionFilter = new IntentFilter(ConnectivityManager.CONNECTIVITY_ACTION);
-        registerReceiver(networkConnectionReceiver, networkConnectionFilter);
+        ContextCompat.registerReceiver(this, networkConnectionReceiver, networkConnectionFilter, ContextCompat.RECEIVER_NOT_EXPORTED);
 
-        mediaPlayer.start();
-        if (!me.getBooleanExtra("playMusic", true)) {
-            mediaPlayer.stop();
+        if (mediaPlayer != null) {
+            if (me.getBooleanExtra("playMusic", true)) {
+                if (!mediaPlayer.isPlaying())
+                    mediaPlayer.start();
+            } else if (mediaPlayer.isPlaying()) {
+                mediaPlayer.pause();
+            }
         }
     }
 
@@ -385,8 +407,10 @@ public class MainActivity extends AppCompatActivity {
             e.getStackTrace();
         }
 
-        videoView.suspend();
-        mediaPlayer.pause();
+        if (videoView != null)
+            videoView.suspend();
+        if (mediaPlayer != null && mediaPlayer.isPlaying())
+            mediaPlayer.pause();
 
         isInActivity = false;
         super.onPause();
@@ -394,9 +418,14 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
-        videoView.stopPlayback();
-        mediaPlayer.stop();
-        mediaPlayer.release();
+        if (videoView != null)
+            videoView.stopPlayback();
+        if (mediaPlayer != null) {
+            if (mediaPlayer.isPlaying())
+                mediaPlayer.stop();
+            mediaPlayer.release();
+            mediaPlayer = null;
+        }
 
         isInActivity = false;
         super.onDestroy();
@@ -507,15 +536,16 @@ public class MainActivity extends AppCompatActivity {
         @Override
         protected Void doInBackground(Void... voids) {  // "..." - means that every amount of parameters will do.
             try {
-                if (!isAlreadyRunning && todayMenu.isNeedToBeSaved()) {
-                    User user = User.getCurrentUser();
+                User user = User.getCurrentUser();
+                if (!isAlreadyRunning && todayMenu != null && todayMenu.isNeedToBeSaved() && user != null) {
                     user.downloadUserDailyMenusFromTemporaryFile(context);
                     User.setCurrentUser(user);
 
                     startUpdateDailyMenusPreparations(0);
                 }
             } catch (DatabaseException e) {
-                Toast.makeText(context, "Failed to save info.", Toast.LENGTH_SHORT).show();
+                new Handler(Looper.getMainLooper()).post(() ->
+                        Toast.makeText(context, "Failed to save info.", Toast.LENGTH_SHORT).show());
                 isAlreadyRunning = false;
                 e.printStackTrace();
             }
@@ -558,7 +588,7 @@ public class MainActivity extends AppCompatActivity {
                                 context.startActivity(intent);
                             }
                             else{
-                                String[] fbDailyMenus = String.valueOf(dataSnapshot.child("userDailyMenus").getValue()).split("       ");
+                                String[] fbDailyMenus = String.valueOf(dataSnapshot.child("userDailyMenus").getValue()).split(" {7}");
 
                                 ArrayList<String> dailyMenus = new ArrayList<String>();
                                 for (String dailyMenu : fbDailyMenus) {
@@ -581,11 +611,11 @@ public class MainActivity extends AppCompatActivity {
                                     dailyMenus.remove(firebaseTodayMenuIndex);
                                 dailyMenus.add(info);
 
-                                String userDailyMenus = "";
+                                StringBuilder userDailyMenus = new StringBuilder();
                                 for (String dailyMenu : dailyMenus)
-                                    userDailyMenus += dailyMenu;
+                                    userDailyMenus.append(dailyMenu);
 
-                                updateDailyMenusInFirebase(userDailyMenus, 0);
+                                updateDailyMenusInFirebase(userDailyMenus.toString(), 0);
                             }
                         }
                         else
@@ -602,7 +632,12 @@ public class MainActivity extends AppCompatActivity {
         }
 
         public void updateDailyMenusInFirebase(String userDailyMenus, int counter) {
-            String username = User.getCurrentUser().getUsername();
+            User currentUser = User.getCurrentUser();
+            if (currentUser == null) {
+                isAlreadyRunning = false;
+                return;
+            }
+            String username = currentUser.getUsername();
 
             userReference.child(username).child("userDailyMenus").setValue(userDailyMenus)
                     .addOnSuccessListener(new OnSuccessListener<Void>() {
@@ -659,14 +694,19 @@ public class MainActivity extends AppCompatActivity {
                     getWeatherData();
             }
             catch (IOException e) {
-                throw new RuntimeException(e);
+                e.printStackTrace();
             }
 
             return null;
         }
 
+        private String getApiUrl() {
+            String encodedCity = URLEncoder.encode(cityName, StandardCharsets.UTF_8);
+            return "https://api.openweathermap.org/data/2.5/weather?q=" + encodedCity + "&units=metric&appid=" + weatherAPI;
+        }
+
         public void getWeatherData() throws IOException {
-            String url = "https://api.openweathermap.org/data/2.5/weather?q=" + cityName + "&units=metric&appid=" + weatherAPI;
+            String url = this.getApiUrl();
 
             URL obj = new URL(url);
             HttpURLConnection con = (HttpURLConnection) obj.openConnection();
@@ -675,7 +715,7 @@ public class MainActivity extends AppCompatActivity {
 
             int responseCode = con.getResponseCode();
             if (responseCode != 200) {
-                throw new RuntimeException("Failed to get weather data from OpenWeatherMap API. HTTP error code: " + responseCode);
+                return;
             }
 
             BufferedReader in = new BufferedReader(new InputStreamReader(con.getInputStream()));
@@ -701,7 +741,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public void updateWeatherInfo(){
-        if(!response.equals("")){
+        if(!response.isEmpty()){
             try {
                 JSONObject jsonObj = new JSONObject(response);
                 JSONObject main = jsonObj.getJSONObject("main");
@@ -730,13 +770,5 @@ public class MainActivity extends AppCompatActivity {
                 e.printStackTrace();
             }
         }
-    }
-
-    @Override
-    public boolean onKeyDown(int keyCode, KeyEvent event) {
-        if(keyCode == KeyEvent.KEYCODE_BACK){
-            return true;
-        }
-        return super.onKeyDown(keyCode, event);
     }
 }
