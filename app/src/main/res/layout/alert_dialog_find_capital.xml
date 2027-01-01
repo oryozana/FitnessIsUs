@@ -1,52 +1,64 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:orientation="vertical"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:gravity="center">
+    android:layout_height="wrap_content"
+    android:background="@color/surface_card_solid"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="20dp">
 
     <TextView
-        android:layout_width="125pt"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginBottom="12dp"
         android:gravity="center"
-        android:textSize="16pt"
-        android:textStyle="bold"
-        android:layout_marginBottom="10pt"
-        android:layout_marginTop="12pt"
-        android:text="Weather info will be about..."/>
+        android:text="Choose weather location"
+        android:textColor="@color/text_primary"
+        android:textSize="19sp"
+        android:textStyle="bold" />
 
     <EditText
         android:id="@+id/etEnterCountryOrCapitalName"
-        android:layout_width="125pt"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginBottom="10dp"
+        android:background="@drawable/bg_input_field"
+        android:hint="Search country or capital..."
         android:inputType="textPersonName"
-        android:hint="Country or Capital: " />
+        android:textColor="@color/text_primary"
+        android:textColorHint="@color/text_hint"
+        android:textSize="15sp" />
 
     <ListView
         android:id="@+id/lvCountiesAndCapitalsNames"
-        android:layout_width="125pt"
-        android:layout_height="150pt"
-        android:layout_marginBottom="8pt"
-        android:layout_marginTop="6pt"/>
+        android:layout_width="match_parent"
+        android:layout_height="240dp"
+        android:layout_marginBottom="10dp"
+        android:divider="@color/list_divider"
+        android:dividerHeight="1dp" />
 
     <TextView
         android:id="@+id/tvCurrentCityName"
-        android:layout_width="125pt"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="3pt"
+        android:layout_marginBottom="12dp"
+        android:ellipsize="end"
         android:singleLine="true"
-        android:text="Current city: " />
+        android:text="Current city: "
+        android:textColor="@color/text_secondary"
+        android:textSize="14sp" />
 
     <Button
         android:id="@+id/btStayWithCurrentCapitalSearch"
-        android:layout_width="125pt"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginBottom="8dp"
         android:text="Stay with current city" />
 
     <Button
         android:id="@+id/btCancelCapitalSearch"
-        android:layout_width="125pt"
+        style="@style/Widget.FitnessIsUs.Button.Secondary"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="12pt"
         android:text="Cancel" />
 </LinearLayout>

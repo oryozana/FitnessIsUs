@@ -3,9 +3,20 @@ plugins {
     id 'com.google.gms.google-services'
 }
 
+def localProps = new Properties()
+def localPropsFile = rootProject.file('local.properties')
+if (localPropsFile.exists()) {
+    localPropsFile.withInputStream { localProps.load(it) }
+}
+def openWeatherApiKey = (localProps.getProperty('OPENWEATHER_API_KEY') ?: '').replace('"', '')
+
 android {
     namespace 'com.example.fitnessisus'
     compileSdk 36
+
+    buildFeatures {
+        buildConfig true
+    }
 
     defaultConfig {
         applicationId "com.example.fitnessisus"
@@ -15,6 +26,7 @@ android {
         versionName "1.0"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField "String", "OPENWEATHER_API_KEY", "\"${openWeatherApiKey}\""
     }
 
     buildTypes {
