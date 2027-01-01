@@ -35,16 +35,16 @@ public class SendNotificationReceiver extends BroadcastReceiver {
 
         if(isPrimaryUserExist){
             if (6 <= currentHour && currentHour < 12 && !todayMenu.hasBreakfast())
-                buildAndSendNotification(context, 1, "FitnessIsUs - Breakfast!", "Someone forgot about their breakfast today");
+                buildAndSendNotification(context, 1, "FitnessIsUs - Breakfast", "Don't forget to log breakfast today!");
 
             if (12 <= currentHour && currentHour < 18 && !todayMenu.hasLunch())
-                buildAndSendNotification(context, 2, "FitnessIsUs - Lunch!", "Someone forgot about their lunch today");
+                buildAndSendNotification(context, 2, "FitnessIsUs - Lunch", "Time to log lunch and check your progress.");
 
             if (((18 <= currentHour && currentHour <= 23) || (0 <= currentHour && currentHour < 6)) && !todayMenu.hasDinner())
-                buildAndSendNotification(context, 3, "FitnessIsUs - Dinner!", "Someone forgot about their dinner today");
+                buildAndSendNotification(context, 3, "FitnessIsUs - Dinner", "Remember to log dinner to wrap up your day.");
         }
         else
-            buildAndSendNotification(context, 4, "FitnessIsUs!", "Let us remember your user, you won't regret it ;)");
+            buildAndSendNotification(context, 4, "FitnessIsUs", "Log in to keep tracking your daily nutrition.");
     }
 
     private void buildAndSendNotification(Context context, int id, String title, String message) {

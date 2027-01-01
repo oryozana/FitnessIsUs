@@ -21,6 +21,7 @@ import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
@@ -49,13 +50,15 @@ public class UserInfoScreen extends AppCompatActivity implements View.OnClickLis
 
     private MediaPlayer mediaPlayer;
     private VideoView videoView;
+    private ImageView bgImageView;
+    private boolean videoSuspended = false;
 
     EditText etGetNewTargetCalories, etGetNewTargetProteins, etGetNewTargetFats;
     Button btSetPrimaryUser, btRemovePrimaryUser, btLogoutUser, btDeleteUser;
     Button btSendToProfilePictureSelection, btChangePassword;
     Button btGetHelpCreatingANewPlan, btUpdatePlan;
     EditText etGetOldPassword, etGetNewPassword;
-    TextView tvUsernameDisplay;
+    TextView tvUsernameDisplay, tvCurrentPlanSummary;
     ImageView ivProfilePicture;
     LinearLayout linearLayout;
 
@@ -84,7 +87,7 @@ public class UserInfoScreen extends AppCompatActivity implements View.OnClickLis
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        EdgeToEdgeHelper.setup(this);
+        EdgeToEdgeHelper.setup(this, true);
         setContentView(R.layout.activity_user_info_screen);
         EdgeToEdgeHelper.applyStatusBarColor(this);
         EdgeToEdgeHelper.applyAllInsets(this, findViewById(R.id.userInfoScrollView));
@@ -120,6 +123,7 @@ public class UserInfoScreen extends AppCompatActivity implements View.OnClickLis
         profilePictureSelectionLinearLayout = (LinearLayout) findViewById(R.id.profilePictureSelectionLinearLayout);
         linearLayout = (LinearLayout) findViewById(R.id.userInfoScreenLinearLayout);
         videoView = (VideoView) findViewById(R.id.userInfoScreenVideoView);
+        bgImageView = (ImageView) findViewById(R.id.userInfoScreenBackgroundImage);
 
         ivProfilePicture = (ImageView) findViewById(R.id.ivProfilePicture);
         try {
@@ -154,6 +158,9 @@ public class UserInfoScreen extends AppCompatActivity implements View.OnClickLis
 
         tvUsernameDisplay = (TextView) findViewById(R.id.tvUsernameDisplay);
         tvUsernameDisplay.setText(User.getCurrentUser().getUsername());
+
+        tvCurrentPlanSummary = (TextView) findViewById(R.id.tvCurrentPlanSummary);
+        refreshPlanSummaryAndFields();
 
         // ProfilePictureSelection:
         ivProfilePictureSelector = (ImageView) findViewById(R.id.ivProfilePictureSelector);
@@ -470,9 +477,7 @@ public class UserInfoScreen extends AppCompatActivity implements View.OnClickLis
                                 if (fileAndDatabaseHelper.getPrimaryUsername().equals(user.getUsername()))
                                     fileAndDatabaseHelper.updatePrimaryUserPlan(User.getCurrentUser().getCurrentPlan());
 
-                                etGetNewTargetCalories.setText("");
-                                etGetNewTargetProteins.setText("");
-                                etGetNewTargetFats.setText("");
+                                refreshPlanSummaryAndFields();
                             }
                         });
 
@@ -545,12 +550,16 @@ public class UserInfoScreen extends AppCompatActivity implements View.OnClickLis
                     generatePlansLinearLayout.setVisibility(View.GONE);
                     showPlansLinearLayout.setVisibility(View.VISIBLE);
 
-                    tvPlanName.setText("Name: Lose weight");
-                    tvPlanCalories.setText("Calories: " + loseWeightPlan.getTargetCalories());
-                    tvPlanProteins.setText("Proteins: " + loseWeightPlan.getTargetProteins());
-                    tvPlanFats.setText("Fats: " + loseWeightPlan.getTargetFats());
+                    InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+                    if (imm != null)
+                        imm.hideSoftInputFromWindow(v.getWindowToken(), 0);
 
-                    tvPlanNumberOutOf.setText("Plan number 1 out of " + maxPlansAmount);
+                    tvPlanName.setText("Plan: Lose weight");
+                    tvPlanCalories.setText("Calories: " + Math.round(loseWeightPlan.getTargetCalories()) + " kcal");
+                    tvPlanProteins.setText("Protein: " + Math.round(loseWeightPlan.getTargetProteins()) + " g");
+                    tvPlanFats.setText("Fats: " + Math.round(loseWeightPlan.getTargetFats()) + " g");
+
+                    tvPlanNumberOutOf.setText("Plan 1 of " + maxPlansAmount);
                     ibtPreviousPlan.setVisibility(View.INVISIBLE);
                     ibtNextPlan.setVisibility(View.VISIBLE);
 
@@ -573,12 +582,12 @@ public class UserInfoScreen extends AppCompatActivity implements View.OnClickLis
                     if(currentPlanIndex == 3)
                         currentGeneratedPlan = gainWeightPlan;
 
-                    tvPlanName.setText("Name: " + currentGeneratedPlan.getGoal());
-                    tvPlanCalories.setText("Calories: " + currentGeneratedPlan.getTargetCalories());
-                    tvPlanProteins.setText("Proteins: " + currentGeneratedPlan.getTargetProteins());
-                    tvPlanFats.setText("Fats: " + currentGeneratedPlan.getTargetFats());
+                    tvPlanName.setText("Plan: " + currentGeneratedPlan.getGoal());
+                    tvPlanCalories.setText("Calories: " + Math.round(currentGeneratedPlan.getTargetCalories()) + " kcal");
+                    tvPlanProteins.setText("Protein: " + Math.round(currentGeneratedPlan.getTargetProteins()) + " g");
+                    tvPlanFats.setText("Fats: " + Math.round(currentGeneratedPlan.getTargetFats()) + " g");
 
-                    tvPlanNumberOutOf.setText("Plan number " + currentPlanIndex + " out of " + maxPlansAmount);
+                    tvPlanNumberOutOf.setText("Plan " + currentPlanIndex + " of " + maxPlansAmount);
 
                     ibtNextPlan.setVisibility(View.VISIBLE);
                     if(currentPlanIndex == 1)
@@ -600,12 +609,12 @@ public class UserInfoScreen extends AppCompatActivity implements View.OnClickLis
                     if(currentPlanIndex == 3)
                         currentGeneratedPlan = gainWeightPlan;
 
-                    tvPlanName.setText("Name: " + currentGeneratedPlan.getGoal());
-                    tvPlanCalories.setText("Calories: " + currentGeneratedPlan.getTargetCalories());
-                    tvPlanProteins.setText("Proteins: " + currentGeneratedPlan.getTargetProteins());
-                    tvPlanFats.setText("Fats: " + currentGeneratedPlan.getTargetFats());
+                    tvPlanName.setText("Plan: " + currentGeneratedPlan.getGoal());
+                    tvPlanCalories.setText("Calories: " + Math.round(currentGeneratedPlan.getTargetCalories()) + " kcal");
+                    tvPlanProteins.setText("Protein: " + Math.round(currentGeneratedPlan.getTargetProteins()) + " g");
+                    tvPlanFats.setText("Fats: " + Math.round(currentGeneratedPlan.getTargetFats()) + " g");
 
-                    tvPlanNumberOutOf.setText("Plan number " + currentPlanIndex + " out of " + maxPlansAmount);
+                    tvPlanNumberOutOf.setText("Plan " + currentPlanIndex + " of " + maxPlansAmount);
 
                     if(1 < currentPlanIndex)
                         ibtPreviousPlan.setVisibility(View.VISIBLE);
@@ -618,10 +627,10 @@ public class UserInfoScreen extends AppCompatActivity implements View.OnClickLis
         btChoosePlan.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                Toast.makeText(UserInfoScreen.this, "The plan to " + currentGeneratedPlan.getGoal() + " chosen successfully !", Toast.LENGTH_SHORT).show();
-                etGetNewTargetCalories.setText(currentGeneratedPlan.getTargetCalories() + "");
-                etGetNewTargetProteins.setText(currentGeneratedPlan.getTargetProteins() + "");
-                etGetNewTargetFats.setText(currentGeneratedPlan.getTargetFats() + "");
+                Toast.makeText(UserInfoScreen.this, currentGeneratedPlan.getGoal() + " plan selected!", Toast.LENGTH_SHORT).show();
+                etGetNewTargetCalories.setText(String.valueOf(Math.round(currentGeneratedPlan.getTargetCalories())));
+                etGetNewTargetProteins.setText(String.valueOf(Math.round(currentGeneratedPlan.getTargetProteins())));
+                etGetNewTargetFats.setText(String.valueOf(Math.round(currentGeneratedPlan.getTargetFats())));
                 chosenGoal = currentGeneratedPlan.getGoal();
                 ad.cancel();
             }
@@ -689,8 +698,8 @@ public class UserInfoScreen extends AppCompatActivity implements View.OnClickLis
         AlertDialog ad;
         AlertDialog.Builder adb;
         adb = new AlertDialog.Builder(this);
-        adb.setTitle("Are you sure you want to delete your user?:");
-        adb.setIcon(R.drawable.ic_account_icon);
+        adb.setTitle("Delete account?");
+        adb.setIcon(R.drawable.ic_delete_icon);
         adb.setMessage("Username: " + user.getUsername());
 
         final ImageView ivUserImage = new ImageView(UserInfoScreen.this);
@@ -800,20 +809,51 @@ public class UserInfoScreen extends AppCompatActivity implements View.OnClickLis
         };
     }
 
+    private void refreshPlanSummaryAndFields() {
+        User current = User.getCurrentUser();
+        if (current == null || current.getCurrentPlan() == null)
+            return;
+        Plan plan = current.getCurrentPlan();
+        long cal = Math.round(plan.getTargetCalories());
+        long pro = Math.round(plan.getTargetProteins());
+        long fat = Math.round(plan.getTargetFats());
+        if (tvCurrentPlanSummary != null) {
+            tvCurrentPlanSummary.setText(plan.getGoal() + " • " + cal + " kcal • " + pro + "g P • " + fat + "g F");
+        }
+        etGetNewTargetCalories.setText(String.valueOf(cal));
+        etGetNewTargetProteins.setText(String.valueOf(pro));
+        etGetNewTargetFats.setText(String.valueOf(fat));
+    }
+
     public void initiateVideoPlayer(){
+        bgImageView.setImageResource(R.drawable.user_info_screen_background);
+        bgImageView.setVisibility(View.VISIBLE);
+
         videoView.setAudioFocusRequest(AudioManager.AUDIOFOCUS_NONE);
-        Uri uri = Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.user_selection_screen_background_video);
-        videoView.setVideoURI(uri);
-
-        if(me.getBooleanExtra("useVideos", true))
-            videoView.start();
-
         videoView.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
             @Override
             public void onPrepared(MediaPlayer mp) {
                 mp.setLooping(true);
+                mp.setVolume(0f, 0f);
+                mp.setVideoScalingMode(MediaPlayer.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING);
+                mp.setOnInfoListener((player, what, extra) -> {
+                    if (what == MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START && bgImageView != null) {
+                        bgImageView.setVisibility(View.GONE);
+                    }
+                    return false;
+                });
             }
         });
+        videoView.setOnErrorListener((mp, what, extra) -> {
+            if (bgImageView != null)
+                bgImageView.setVisibility(View.VISIBLE);
+            return true;
+        });
+
+        if (me.getBooleanExtra("useVideos", true)) {
+            Uri uri = Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.user_selection_screen_background_video);
+            videoView.setVideoURI(uri);
+        }
     }
 
     public void initiateMediaPlayer(){
@@ -853,25 +893,20 @@ public class UserInfoScreen extends AppCompatActivity implements View.OnClickLis
         super.onPostResume();
         if (videoView == null)
             return;
-        View rootView = findViewById(R.id.userInfoScreenRoot);
-        if(!me.getBooleanExtra("useVideos", true)){
+        if (!me.getBooleanExtra("useVideos", true)) {
             videoView.stopPlayback();
             videoView.setVisibility(View.GONE);
-            rootView.setBackground(getDrawable(R.drawable.user_info_screen_background));
-        }
-        else {
-            rootView.setBackground(null);
+            bgImageView.setVisibility(View.VISIBLE);
+            videoSuspended = false;
+        } else {
             videoView.setVisibility(View.VISIBLE);
-            videoView.resume();
-            videoView.start();
+            if (videoSuspended) {
+                videoView.resume();
+                videoSuspended = false;
+            }
+            if (!videoView.isPlaying())
+                videoView.start();
         }
-    }
-
-    @Override
-    protected void onRestart() {
-        if (videoView != null && me.getBooleanExtra("useVideos", true))
-            videoView.start();
-        super.onRestart();
     }
 
     @Override
@@ -902,8 +937,12 @@ public class UserInfoScreen extends AppCompatActivity implements View.OnClickLis
             }
         }
 
-        if (videoView != null)
+        if (videoView != null && me.getBooleanExtra("useVideos", true)) {
             videoView.suspend();
+            videoSuspended = true;
+            if (bgImageView != null)
+                bgImageView.setVisibility(View.VISIBLE);
+        }
         if (mediaPlayer != null && mediaPlayer.isPlaying())
             mediaPlayer.pause();
         super.onPause();

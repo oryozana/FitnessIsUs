@@ -27,6 +27,7 @@ import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
+import android.widget.ImageView;
 import android.widget.RelativeLayout;
 import android.widget.TextClock;
 import android.widget.TextView;
@@ -85,7 +86,10 @@ public class MainActivity extends AppCompatActivity {
     StatisticsFragment statisticsFragment = new StatisticsFragment();
 
     private VideoView videoView;
+    private ImageView bgImageView;
     private MediaPlayer mediaPlayer;
+    private boolean videoSuspended = false;
+    private int loadedVideoRes = 0;
 
     FileAndDatabaseHelper fADHelper = new FileAndDatabaseHelper(MainActivity.this);
     DailyMenu todayMenu;
@@ -120,7 +124,7 @@ public class MainActivity extends AppCompatActivity {
 
         me = getIntent();
         if (me.hasExtra("cameFromLogin")) {
-            Toast.makeText(this, "Welcome back " + User.getCurrentUser().getUsername() + "!.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Welcome back " + User.getCurrentUser().getUsername() + "!", Toast.LENGTH_SHORT).show();
             me.removeExtra("cameFromLogin");
         }
 
@@ -140,6 +144,7 @@ public class MainActivity extends AppCompatActivity {
         textClock = (TextClock) findViewById(R.id.mainActivityTextClock);
 
         videoView = (VideoView) findViewById(R.id.mainActivityVideoView);
+        bgImageView = (ImageView) findViewById(R.id.mainActivityBackgroundImage);
 
         weatherLayout = (RelativeLayout) findViewById(R.id.weatherLayout);
         tvCityName = (TextView) findViewById(R.id.tvCityName);
@@ -190,17 +195,24 @@ public class MainActivity extends AppCompatActivity {
 
         setCustomNetworkConnectionReceiver();
 
-        me = createTheFirstIntent(me);
+        me = createTheFirstIntent(me, savedInstanceState);
         if (me.hasExtra("activeSong"))
             activeSong = (Song) me.getSerializableExtra("activeSong");
 
         FileAndDatabaseHelper fileAndDatabaseHelper = new FileAndDatabaseHelper(this, me);
         activeSong = fileAndDatabaseHelper.implementSettingsData();
 
-        if(fileAndDatabaseHelper.getShowDigitalClockStatus())
-            textClock.setVisibility(View.VISIBLE);
-        else
-            weatherLayout.setVisibility(View.VISIBLE);
+        androidx.fragment.app.Fragment currentFragment = getSupportFragmentManager().findFragmentById(R.id.mainActivityFrameLayout);
+        boolean onHomeTab = (savedInstanceState == null) || (currentFragment instanceof HomeFragment);
+        if (onHomeTab) {
+            if (fileAndDatabaseHelper.getShowDigitalClockStatus())
+                textClock.setVisibility(View.VISIBLE);
+            else
+                weatherLayout.setVisibility(View.VISIBLE);
+        } else {
+            textClock.setVisibility(View.INVISIBLE);
+            weatherLayout.setVisibility(View.INVISIBLE);
+        }
 
         if(todayMenu != null)
             DailyMenu.saveDailyMenuIntoFile(todayMenu, MainActivity.this);
@@ -212,7 +224,7 @@ public class MainActivity extends AppCompatActivity {
         initiateVideoPlayer();
     }
 
-    public Intent createTheFirstIntent(Intent me) {
+    public Intent createTheFirstIntent(Intent me, Bundle savedInstanceState) {
         if (!me.hasExtra("exists")) {
             me = new Intent(this, UserInfoScreen.class);
             me.putExtra("exists", true);
@@ -246,7 +258,7 @@ public class MainActivity extends AppCompatActivity {
 
             if (fileAndDatabaseHelper.checkIfPrimaryUserExist()) {
                 User primary = fileAndDatabaseHelper.getPrimaryUser();
-                Toast.makeText(this, "Welcome back " + primary.getUsername() + "!.", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "Welcome back " + primary.getUsername() + "!", Toast.LENGTH_SHORT).show();
                 User.setCurrentUser(primary);
 
                 me.setClass(this, MainActivity.class);
@@ -260,7 +272,9 @@ public class MainActivity extends AppCompatActivity {
         else {
             todayMenu = DailyMenu.getTodayMenu();
             DailyMenu.saveDailyMenuIntoFile(todayMenu, MainActivity.this);
-            getSupportFragmentManager().beginTransaction().replace(R.id.mainActivityFrameLayout, homeFragment).commit();
+            if (savedInstanceState == null || getSupportFragmentManager().findFragmentById(R.id.mainActivityFrameLayout) == null) {
+                getSupportFragmentManager().beginTransaction().replace(R.id.mainActivityFrameLayout, homeFragment).commit();
+            }
 
             Song.initiateSongs();
 
@@ -294,25 +308,73 @@ public class MainActivity extends AppCompatActivity {
         tvUpdatedAt.setText(fADHelper.getUpdatedAt());
     }
 
-    public void initiateVideoPlayer() {
-        videoView.setAudioFocusRequest(AudioManager.AUDIOFOCUS_NONE);
+    public void updateHomeHeaderVisibility(boolean show) {
+        if (textClock == null || weatherLayout == null)
+            return;
+        if (!show) {
+            textClock.setVisibility(View.INVISIBLE);
+            weatherLayout.setVisibility(View.INVISIBLE);
+            return;
+        }
+        FileAndDatabaseHelper helper = new FileAndDatabaseHelper(this, me);
+        if (helper.getShowDigitalClockStatus()) {
+            textClock.setVisibility(View.VISIBLE);
+            weatherLayout.setVisibility(View.INVISIBLE);
+        } else {
+            textClock.setVisibility(View.INVISIBLE);
+            weatherLayout.setVisibility(View.VISIBLE);
+        }
+    }
+
+    private int getTimeOfDayBackgroundRes() {
+        currentHour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
         if (6 <= currentHour && currentHour < 12)
-            videoView.setVideoURI(Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.main_activity_morning_background_video));
-        if (12 <= currentHour && currentHour < 18)
-            videoView.setVideoURI(Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.main_activity_noon_background_video));
-        if ((18 <= currentHour && currentHour <= 23) || (0 <= currentHour && currentHour < 6))
-            videoView.setVideoURI(Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.main_activity_night_background_video));
+            return R.drawable.main_activity_morning_background;
+        else if (12 <= currentHour && currentHour < 18)
+            return R.drawable.main_activity_noon_background;
+        else
+            return R.drawable.main_activity_night_background;
+    }
 
+    private int getTimeOfDayVideoRes() {
+        currentHour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
+        if (6 <= currentHour && currentHour < 12)
+            return R.raw.main_activity_morning_background_video;
+        else if (12 <= currentHour && currentHour < 18)
+            return R.raw.main_activity_noon_background_video;
+        else
+            return R.raw.main_activity_night_background_video;
+    }
 
-        if (me.getBooleanExtra("useVideos", true))
-            videoView.start();
+    public void initiateVideoPlayer() {
+        bgImageView.setImageResource(getTimeOfDayBackgroundRes());
+        bgImageView.setVisibility(View.VISIBLE);
 
+        videoView.setAudioFocusRequest(AudioManager.AUDIOFOCUS_NONE);
         videoView.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
             @Override
             public void onPrepared(MediaPlayer mp) {
                 mp.setLooping(true);
+                mp.setVolume(0f, 0f);
+                mp.setVideoScalingMode(MediaPlayer.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING);
+                mp.setOnInfoListener((player, what, extra) -> {
+                    if (what == MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START && bgImageView != null) {
+                        bgImageView.setVisibility(View.GONE);
+                    }
+                    return false;
+                });
             }
         });
+        videoView.setOnErrorListener((mp, what, extra) -> {
+            if (bgImageView != null)
+                bgImageView.setVisibility(View.VISIBLE);
+            return true;
+        });
+
+        if (me.getBooleanExtra("useVideos", true)) {
+            loadedVideoRes = getTimeOfDayVideoRes();
+            videoView.setVideoURI(Uri.parse("android.resource://" + getPackageName() + "/" + loadedVideoRes));
+        }
     }
 
     public void initiateMediaPlayer() {
@@ -362,20 +424,27 @@ public class MainActivity extends AppCompatActivity {
         super.onPostResume();
         isInActivity = true;
 
-        View rootView = findViewById(R.id.mainActivityRoot);
+        bgImageView.setImageResource(getTimeOfDayBackgroundRes());
         if (!me.getBooleanExtra("useVideos", true)) {
             videoView.stopPlayback();
             videoView.setVisibility(View.GONE);
-            rootView.setBackground(getDrawable(R.drawable.main_activity_morning_background));
-            if (12 <= currentHour && currentHour < 18)
-                rootView.setBackground(getDrawable(R.drawable.main_activity_noon_background));
-            if ((18 <= currentHour && currentHour <= 23) || (0 <= currentHour && currentHour < 6))
-                rootView.setBackground(getDrawable(R.drawable.main_activity_night_background));
+            bgImageView.setVisibility(View.VISIBLE);
+            loadedVideoRes = 0;
+            videoSuspended = false;
         } else {
-            rootView.setBackground(null);
             videoView.setVisibility(View.VISIBLE);
-            videoView.resume();
-            videoView.start();
+            int targetVideoRes = getTimeOfDayVideoRes();
+            if (loadedVideoRes != targetVideoRes) {
+                bgImageView.setVisibility(View.VISIBLE);
+                loadedVideoRes = targetVideoRes;
+                videoView.setVideoURI(Uri.parse("android.resource://" + getPackageName() + "/" + loadedVideoRes));
+                videoSuspended = false;
+            } else if (videoSuspended) {
+                videoView.resume();
+                videoSuspended = false;
+            }
+            if (!videoView.isPlaying())
+                videoView.start();
         }
     }
 
@@ -407,8 +476,12 @@ public class MainActivity extends AppCompatActivity {
             e.getStackTrace();
         }
 
-        if (videoView != null)
+        if (videoView != null && me.getBooleanExtra("useVideos", true)) {
             videoView.suspend();
+            videoSuspended = true;
+            if (bgImageView != null)
+                bgImageView.setVisibility(View.VISIBLE);
+        }
         if (mediaPlayer != null && mediaPlayer.isPlaying())
             mediaPlayer.pause();
 

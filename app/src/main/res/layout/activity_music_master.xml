@@ -11,113 +11,146 @@
         android:id="@+id/musicMasterVideoView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_alignParentTop="true"
-        android:layout_alignParentBottom="true"
         android:layout_alignParentStart="true"
-        android:layout_alignParentEnd="true" />
+        android:layout_alignParentTop="true"
+        android:layout_alignParentEnd="true"
+        android:layout_alignParentBottom="true" />
+
+    <ImageView
+        android:id="@+id/musicMasterBackgroundImage"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop"
+        android:src="@drawable/music_master_background" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_video_scrim"
+        android:clickable="false"
+        android:focusable="false"
+        android:importantForAccessibility="no" />
 
     <ScrollView
         android:id="@+id/musicMasterScrollView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:fillViewport="true"
-        android:clipToPadding="false">
+        android:clipToPadding="false"
+        android:fillViewport="true">
 
         <LinearLayout
             android:id="@+id/musicMasterLinearLayout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:gravity="center">
-
-        <TextView
-            android:layout_width="150pt"
-            android:layout_height="wrap_content"
-            android:text="You can choose the music you want from here: "
             android:gravity="center"
-            android:textColor="@color/white"
-            android:textSize="12pt"/>
+            android:orientation="vertical"
+            android:paddingHorizontal="16dp"
+            android:paddingTop="16dp"
+            android:paddingBottom="24dp">
 
-        <RadioGroup
-            android:id="@+id/rgMusicChose"
-            android:layout_width="150pt"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="10pt"
-            android:layout_marginTop="10pt">
-
-            <RadioButton
-                android:id="@+id/rbMusicTrack1"
+            <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="@color/white"
-                android:checked="true" />
+                android:layout_marginBottom="16dp"
+                android:gravity="center"
+                android:shadowColor="#80000000"
+                android:shadowDy="1"
+                android:shadowRadius="4"
+                android:text="Choose background music"
+                android:textColor="@color/text_on_media"
+                android:textSize="22sp"
+                android:textStyle="bold" />
 
-            <RadioButton
-                android:id="@+id/rbMusicTrack2"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="@color/white" />
+                android:background="@drawable/bg_surface_card"
+                android:orientation="vertical"
+                android:padding="16dp">
 
-            <RadioButton
-                android:id="@+id/rbMusicTrack3"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:textColor="@color/white" />
+                <RadioGroup
+                    android:id="@+id/rgMusicChose"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="12dp">
 
-            <RadioButton
-                android:id="@+id/rbMusicTrack4"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:textColor="@color/white" />
+                    <RadioButton
+                        android:id="@+id/rbMusicTrack1"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:checked="true"
+                        android:textColor="@color/text_primary" />
 
-            <RadioButton
-                android:id="@+id/rbMusicTrack5"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:textColor="@color/white" />
+                    <RadioButton
+                        android:id="@+id/rbMusicTrack2"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/text_primary" />
 
-            <RadioButton
-                android:id="@+id/rbMusicTrack6"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:textColor="@color/white" />
+                    <RadioButton
+                        android:id="@+id/rbMusicTrack3"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/text_primary" />
 
-            <RadioButton
-                android:id="@+id/rbMusicTrack7"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:textColor="@color/white" />
+                    <RadioButton
+                        android:id="@+id/rbMusicTrack4"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/text_primary" />
 
-            <RadioButton
-                android:id="@+id/rbMusicTrack8"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:textColor="@color/white" />
+                    <RadioButton
+                        android:id="@+id/rbMusicTrack5"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/text_primary" />
 
-            <RadioButton
-                android:id="@+id/rbMusicTrack9"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:textColor="@color/white" />
+                    <RadioButton
+                        android:id="@+id/rbMusicTrack6"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/text_primary" />
 
-            <RadioButton
-                android:id="@+id/rbMusicTrack10"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:textColor="@color/white" />
-        </RadioGroup>
+                    <RadioButton
+                        android:id="@+id/rbMusicTrack7"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/text_primary" />
 
-        <Button
-            android:id="@+id/btShuffleMusicMaster"
-            android:layout_width="125pt"
-            android:layout_height="wrap_content"
-            android:text="Enable shuffle" />
+                    <RadioButton
+                        android:id="@+id/rbMusicTrack8"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/text_primary" />
 
-        <Button
-            android:id="@+id/btFinishMusicMaster"
-            android:layout_width="125pt"
-            android:layout_height="wrap_content"
-            android:text="Finish" />
+                    <RadioButton
+                        android:id="@+id/rbMusicTrack9"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/text_primary" />
+
+                    <RadioButton
+                        android:id="@+id/rbMusicTrack10"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/text_primary" />
+                </RadioGroup>
+
+                <Button
+                    android:id="@+id/btShuffleMusicMaster"
+                    style="@style/Widget.FitnessIsUs.Button.Secondary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:text="Enable shuffle" />
+
+                <Button
+                    android:id="@+id/btFinishMusicMaster"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Finish" />
+            </LinearLayout>
         </LinearLayout>
     </ScrollView>
 </RelativeLayout>

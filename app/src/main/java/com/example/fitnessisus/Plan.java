@@ -53,47 +53,34 @@ public class Plan {
         this.goal = goal;
     }
 
-    public Plan(String goal, String sex, double weight, double height, int age, String activeLevel){  // Just for help so don't need to use fromDate and untilDate
+    public Plan(String goal, String sex, double weight, double height, int age, String activeLevel){
         double[] activeLevelValues = new double[]{1.2, 1.375, 1.55, 1.725, 1.9};
-        double calories, proteins, fats;
+        double bmr;
 
-        if(sex.equals("Male")) {
-            calories = (10 * weight) + (6.25 * height) - (5 * age) + 5;
-            proteins = weight + (height * 0.4) - (age * 0.4) - 19;
-            fats = (weight * 0.5) + (height * 0.03) - (age * 0.02) - 5.4;
-        }
-        else {
-            calories = (10 * weight) + (6.25 * height) - (5 * age) - 161;
-            proteins = (weight * 0.9) + (height * 0.3) - (age * 0.3) - 25;
-            fats = (weight * 0.4) + (height * 0.025) - (age * 0.015) - 4.3;
-        }
+        if(sex.equals("Male"))
+            bmr = (10 * weight) + (6.25 * height) - (5 * age) + 5;
+        else
+            bmr = (10 * weight) + (6.25 * height) - (5 * age) - 161;
 
-        if(goal.equals("Maintain weight")){
-            this.targetCalories = calories;
-            this.targetProteins = proteins;
-            this.targetFats = fats;
-        }
-
-        if(goal.equals("Lose weight")){
-            this.targetCalories = calories * 0.8;
-            this.targetProteins = proteins * 0.8;
-            this.targetFats = fats * 0.8;
-        }
-
-        if(goal.equals("Gain weight")){
-            this.targetCalories = calories * 1.15;
-            this.targetProteins = proteins * 1.15;
-            this.targetFats = fats * 1.15;
-        }
-
+        double multiplier = 1.2;
         for(int level = 0; level < activeLevelOptions.length; level++){
-            if(activeLevelOptions[level].equals(activeLevel)){
-                this.targetCalories *= activeLevelValues[level];
-                this.targetProteins *= activeLevelValues[level];
-                this.targetFats *= activeLevelValues[level];
-            }
+            if(activeLevelOptions[level].equals(activeLevel))
+                multiplier = activeLevelValues[level];
         }
 
+        double tdee = bmr * multiplier;
+        if(goal.equals("Lose weight")) {
+            this.targetCalories = tdee * 0.82;
+            this.targetProteins = weight * 1.8;
+        } else if(goal.equals("Gain weight")) {
+            this.targetCalories = tdee * 1.14;
+            this.targetProteins = weight * 1.8;
+        } else {
+            this.targetCalories = tdee;
+            this.targetProteins = weight * 1.6;
+        }
+
+        this.targetFats = Math.max(weight * 0.85, (this.targetCalories * 0.27) / 9.0);
         this.goal = goal;
         roundValues();
     }
@@ -152,9 +139,9 @@ public class Plan {
     }
 
     public void roundValues(){
-        this.targetCalories = Math.round(this.targetCalories * 1000.0) / 1000.0;
-        this.targetProteins = Math.round(this.targetProteins * 1000.0) / 1000.0;
-        this.targetFats = Math.round(this.targetFats * 1000.0) / 1000.0;
+        this.targetCalories = Math.round(this.targetCalories);
+        this.targetProteins = Math.round(this.targetProteins);
+        this.targetFats = Math.round(this.targetFats);
     }
 
     public String getFromDate() {

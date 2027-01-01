@@ -1,4 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="status_bar_bg">@color/black</color>
+    <color name="brand_primary">#4CC2B8</color>
+    <color name="brand_primary_variant">#101618</color>
+    <color name="brand_on_primary">#062422</color>
+    <color name="brand_secondary">#4CC2B8</color>
+    <color name="brand_on_secondary">#062422</color>
+
+    <color name="normal_color_for_icons">#4CC2B8</color>
+    <color name="normal_blue_color_for_views">#6BD6CD</color>
+    <color name="normal_color_for_buttons">#4CC2B8</color>
+    <color name="normal_red_color_for_warnings">#FF7B7B</color>
+
+    <color name="surface_card">#DE151E22</color>
+    <color name="surface_card_solid">#1A2327</color>
+    <color name="surface_card_stroke">#2EFFFFFF</color>
+    <color name="input_bg">#202D32</color>
+    <color name="input_stroke">#3B4F56</color>
+
+    <color name="text_primary">#EFF6F7</color>
+    <color name="text_secondary">#A9BEC3</color>
+    <color name="text_hint">#83999E</color>
+
+    <color name="scrim_top">#85081012</color>
+    <color name="scrim_center">#60081012</color>
+    <color name="scrim_bottom">#99081012</color>
+
+    <color name="bottom_nav_bg">#161C1F</color>
+    <color name="list_divider">#26FFFFFF</color>
+    <color name="danger_button_bg">#C94A4A</color>
+
+    <color name="gray">#334349</color>
+    <color name="green">#4CC29B</color>
+    <color name="red">#E57373</color>
+    <color name="pie_center_bg">#1A2327</color>
+    <color name="pie_center_text">#EFF6F7</color>
+    <color name="status_bar_bg">#101618</color>
 </resources>

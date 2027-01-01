@@ -10,10 +10,24 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 
 import java.util.ArrayList;
+import java.util.Locale;
 
 public class MealListAdapter extends ArrayAdapter<Meal> {
     public MealListAdapter(Context context, ArrayList<Meal> meals){
         super(context, R.layout.list_view_basic_meal, meals);
+    }
+
+    private String formatName(String raw) {
+        if (raw == null || raw.isEmpty())
+            return "";
+        return raw.substring(0, 1).toUpperCase(Locale.getDefault()) + raw.substring(1);
+    }
+
+    private String formatOneDecimal(double val) {
+        double rounded = Math.round(val * 10.0) / 10.0;
+        if (rounded == (long) rounded)
+            return String.valueOf((long) rounded);
+        return String.valueOf(rounded);
     }
 
     @NonNull
@@ -21,13 +35,20 @@ public class MealListAdapter extends ArrayAdapter<Meal> {
     public View getView(int position, View convertView, @NonNull ViewGroup parent){
         Meal meal = getItem(position);
 
-        convertView = LayoutInflater.from(getContext()).inflate(R.layout.list_view_basic_meal, parent, false);
+        if (convertView == null) {
+            convertView = LayoutInflater.from(getContext()).inflate(R.layout.list_view_basic_meal, parent, false);
+        }
 
         TextView tvMealName = convertView.findViewById(R.id.tvListMealName);
         TextView tvMealDescription = convertView.findViewById(R.id.tvListMealDescription);
 
-        tvMealName.setText(meal.getName() + ":");
-        tvMealDescription.setText(meal.getGrams() + " grams and " + meal.getCalories() + " calories.");
+        tvMealName.setText(formatName(meal.getName()));
+        tvMealDescription.setText(
+                Math.round(meal.getGrams()) + "g • "
+                        + Math.round(meal.getCalories()) + " kcal • P: "
+                        + formatOneDecimal(meal.getProteins()) + "g • F: "
+                        + formatOneDecimal(meal.getFats()) + "g"
+        );
 
         return convertView;
     }

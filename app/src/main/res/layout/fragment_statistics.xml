@@ -1,284 +1,299 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:clipToPadding="false"
     android:fillViewport="true"
     tools:context=".StatisticsFragment">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:gravity="center"
         android:orientation="vertical"
-        android:gravity="center">
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="12dp">
 
-    <TextView
-        android:layout_width="150pt"
-        android:layout_height="wrap_content"
-        android:gravity="center"
-        android:textStyle="bold"
-        android:textColor="@color/white"
-        android:textSize="10pt"
-        android:layout_marginEnd="20pt"
-        android:layout_marginStart="20pt"
-        android:text="Your statistics are shown here: " />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:shadowColor="#80000000"
+            android:shadowDy="1"
+            android:shadowRadius="4"
+            android:text="Daily Progress"
+            android:textColor="@color/text_on_media"
+            android:textSize="22sp"
+            android:textStyle="bold" />
 
-    <TextView
-        android:id="@+id/tvShowGoal"
-        android:layout_width="150pt"
-        android:layout_height="wrap_content"
-        android:textColor="@color/white"
-        android:textSize="10pt"
-        android:layout_marginBottom="14pt"
-        android:gravity="center"
-        android:text="Your goal is: " />
+        <TextView
+            android:id="@+id/tvShowGoal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="14dp"
+            android:gravity="center"
+            android:shadowColor="#80000000"
+            android:shadowDy="1"
+            android:shadowRadius="4"
+            android:text="Goal: "
+            android:textColor="@color/text_on_media"
+            android:textSize="16sp" />
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical">
-
+        <!-- Calories card -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:background="@drawable/bg_surface_card"
+            android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:gravity="center">
+            android:padding="14dp">
 
             <LinearLayout
-                android:layout_width="75pt"
-                android:layout_height="75pt"
-                android:layout_marginTop="5pt"
-                android:layout_marginEnd="5pt"
-                android:layout_marginBottom="5pt"
-                android:gravity="center"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="10dp"
+                android:layout_weight="1"
                 android:orientation="vertical">
 
                 <TextView
-                    android:layout_width="70pt"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textSize="12pt"
-                    android:textStyle="bold"
-                    android:textColor="@color/white"
-                    android:layout_marginBottom="8pt"
-                    android:text="Calories: " />
+                    android:layout_marginBottom="6dp"
+                    android:text="Calories"
+                    android:textColor="@color/text_primary"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/tvTargetCaloriesAtPlan"
-                    android:layout_width="70pt"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="1pt"
-                    android:textColor="@color/white"
-                    android:text="Target: " />
+                    android:layout_marginBottom="2dp"
+                    android:text="Target: "
+                    android:textColor="@color/text_secondary"
+                    android:textSize="14sp" />
 
                 <TextView
                     android:id="@+id/tvTargetCaloriesAtDailyMenu"
-                    android:layout_width="70pt"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="1pt"
-                    android:textColor="@color/white"
-                    android:text="You ate: " />
+                    android:layout_marginBottom="2dp"
+                    android:text="You ate: "
+                    android:textColor="@color/text_secondary"
+                    android:textSize="14sp" />
 
                 <TextView
                     android:id="@+id/tvCaloriesLeft"
-                    android:layout_width="70pt"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textColor="@color/white"
-                    android:text="Have left: " />
+                    android:text="Remaining: "
+                    android:textColor="@color/text_primary"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
             </LinearLayout>
 
             <RelativeLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content">
+                android:layout_width="136dp"
+                android:layout_height="136dp">
 
                 <org.eazegraph.lib.charts.PieChart
                     android:id="@+id/pcCalories"
-                    android:layout_width="75pt"
-                    android:layout_height="75pt"
+                    android:layout_width="136dp"
+                    android:layout_height="136dp"
                     android:layout_centerInParent="true"
-                    android:layout_marginStart="5pt"
-                    android:layout_marginTop="5pt"
-                    android:layout_marginBottom="5pt"
-                    android:padding="2pt"
-                    android:visibility="visible" />
+                    android:padding="4dp"
+                    app:egInnerPaddingColor="@color/pie_center_bg" />
 
                 <TextView
                     android:id="@+id/tvCaloriesMultiplication"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_centerInParent="true"
-                    android:textStyle="bold"
-                    android:textSize="12pt"
-                    android:textColor="@color/black" />
+                    android:textColor="@color/pie_center_text"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
             </RelativeLayout>
         </LinearLayout>
 
-
+        <!-- Proteins card -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:background="@drawable/bg_surface_card"
+            android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:gravity="center">
+            android:padding="14dp">
 
             <LinearLayout
-                android:layout_width="75pt"
-                android:layout_height="75pt"
-                android:layout_marginTop="5pt"
-                android:layout_marginEnd="5pt"
-                android:layout_marginBottom="5pt"
-                android:gravity="center"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="10dp"
+                android:layout_weight="1"
                 android:orientation="vertical">
 
                 <TextView
-                    android:layout_width="70pt"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textSize="12pt"
-                    android:textStyle="bold"
-                    android:textColor="@color/white"
-                    android:layout_marginBottom="8pt"
-                    android:text="Proteins: " />
+                    android:layout_marginBottom="6dp"
+                    android:text="Protein"
+                    android:textColor="@color/text_primary"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/tvTargetProteinsAtPlan"
-                    android:layout_width="70pt"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="1pt"
-                    android:textColor="@color/white"
-                    android:text="Target: " />
+                    android:layout_marginBottom="2dp"
+                    android:text="Target: "
+                    android:textColor="@color/text_secondary"
+                    android:textSize="14sp" />
 
                 <TextView
                     android:id="@+id/tvTargetProteinsAtDailyMenu"
-                    android:layout_width="70pt"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="1pt"
-                    android:textColor="@color/white"
-                    android:text="You ate: " />
+                    android:layout_marginBottom="2dp"
+                    android:text="You ate: "
+                    android:textColor="@color/text_secondary"
+                    android:textSize="14sp" />
 
                 <TextView
                     android:id="@+id/tvProteinsLeft"
-                    android:layout_width="70pt"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textColor="@color/white"
-                    android:text="Have left: " />
+                    android:text="Remaining: "
+                    android:textColor="@color/text_primary"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
             </LinearLayout>
 
             <RelativeLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content">
+                android:layout_width="136dp"
+                android:layout_height="136dp">
 
                 <org.eazegraph.lib.charts.PieChart
                     android:id="@+id/pcProteins"
-                    android:layout_width="75pt"
-                    android:layout_height="75pt"
-                    android:layout_marginStart="5pt"
-                    android:layout_marginTop="5pt"
-                    android:layout_marginBottom="5pt"
-                    android:padding="2pt"
+                    android:layout_width="136dp"
+                    android:layout_height="136dp"
                     android:layout_centerInParent="true"
-                    android:visibility="visible" />
+                    android:padding="4dp"
+                    app:egInnerPaddingColor="@color/pie_center_bg" />
 
                 <TextView
                     android:id="@+id/tvProteinsMultiplication"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_centerInParent="true"
-                    android:textStyle="bold"
-                    android:textSize="12pt"
-                    android:textColor="@color/black" />
+                    android:textColor="@color/pie_center_text"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
             </RelativeLayout>
         </LinearLayout>
 
+        <!-- Fats card -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="10dp"
+            android:background="@drawable/bg_surface_card"
+            android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:gravity="center">
+            android:padding="14dp">
 
             <LinearLayout
-                android:layout_width="75pt"
-                android:layout_height="75pt"
-                android:layout_marginTop="5pt"
-                android:layout_marginEnd="5pt"
-                android:layout_marginBottom="5pt"
-                android:gravity="center"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="10dp"
+                android:layout_weight="1"
                 android:orientation="vertical">
 
                 <TextView
-                    android:layout_width="70pt"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textSize="12pt"
-                    android:textStyle="bold"
-                    android:textColor="@color/white"
-                    android:layout_marginBottom="8pt"
-                    android:text="Fats: " />
+                    android:layout_marginBottom="6dp"
+                    android:text="Fats"
+                    android:textColor="@color/text_primary"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/tvTargetFatsAtPlan"
-                    android:layout_width="70pt"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="1pt"
-                    android:textColor="@color/white"
-                    android:text="Target: " />
+                    android:layout_marginBottom="2dp"
+                    android:text="Target: "
+                    android:textColor="@color/text_secondary"
+                    android:textSize="14sp" />
 
                 <TextView
                     android:id="@+id/tvTargetFatsAtDailyMenu"
-                    android:layout_width="70pt"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="1pt"
-                    android:textColor="@color/white"
-                    android:text="You ate: " />
+                    android:layout_marginBottom="2dp"
+                    android:text="You ate: "
+                    android:textColor="@color/text_secondary"
+                    android:textSize="14sp" />
 
                 <TextView
                     android:id="@+id/tvFatsLeft"
-                    android:layout_width="70pt"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textColor="@color/white"
-                    android:text="Have left: " />
+                    android:text="Remaining: "
+                    android:textColor="@color/text_primary"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
             </LinearLayout>
 
             <RelativeLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content">
+                android:layout_width="136dp"
+                android:layout_height="136dp">
 
                 <org.eazegraph.lib.charts.PieChart
                     android:id="@+id/pcFats"
-                    android:layout_width="75pt"
-                    android:layout_height="75pt"
+                    android:layout_width="136dp"
+                    android:layout_height="136dp"
                     android:layout_centerInParent="true"
-                    android:layout_marginStart="5pt"
-                    android:layout_marginTop="5pt"
-                    android:layout_marginBottom="5pt"
-                    android:padding="2pt"
-                    android:visibility="visible" />
+                    android:padding="4dp"
+                    app:egInnerPaddingColor="@color/pie_center_bg" />
 
                 <TextView
                     android:id="@+id/tvFatsMultiplication"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_centerInParent="true"
-                    android:textStyle="bold"
-                    android:textSize="12pt"
-                    android:textColor="@color/black" />
+                    android:textColor="@color/pie_center_text"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
             </RelativeLayout>
         </LinearLayout>
-    </LinearLayout>
 
-    <TextView
-        android:id="@+id/tvInternetMessage"
-        android:layout_width="150pt"
-        android:layout_height="wrap_content"
-        android:textSize="8pt"
-        android:gravity="start"
-        android:textColor="@color/white"
-        android:layout_marginTop="6pt"
-        android:textStyle="bold" />
+        <TextView
+            android:id="@+id/tvInternetMessage"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center"
+            android:shadowColor="#80000000"
+            android:shadowDy="1"
+            android:shadowRadius="4"
+            android:textColor="@color/text_on_media"
+            android:textSize="14sp"
+            android:textStyle="bold" />
 
-    <TextView
-        android:id="@+id/tvNoInternetMessage"
-        android:layout_width="150pt"
-        android:layout_height="wrap_content"
-        android:textSize="8pt"
-        android:textColor="@color/normal_red_color_for_warnings"
-        android:visibility="gone"
-        android:text="Connect to the internet inorder to see more details about other days!"/>
+        <TextView
+            android:id="@+id/tvNoInternetMessage"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center"
+            android:text="Connect to the internet in order to see details for other days."
+            android:textColor="@color/warning_text_on_media"
+            android:textSize="13sp"
+            android:visibility="gone" />
     </LinearLayout>
 </ScrollView>

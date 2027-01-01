@@ -3,8 +3,8 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
     android:gravity="center"
+    android:orientation="vertical"
     tools:context=".RegisterFragment">
 
     <LinearLayout
@@ -16,112 +16,154 @@
         <ScrollView
             android:layout_width="match_parent"
             android:layout_height="match_parent"
+            android:clipToPadding="false"
             android:fillViewport="true">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:gravity="center"
                 android:orientation="vertical"
-                android:gravity="center">
+                android:padding="16dp">
 
-        <TextView
-            android:layout_width="150pt"
-            android:layout_height="wrap_content"
-            android:textSize="11pt"
-            android:layout_marginBottom="10pt"
-            android:gravity="center"
-            android:textStyle="bold"
-            android:text="Enter the needed information below to register: " />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_surface_card"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:padding="20dp">
 
-        <EditText
-            android:id="@+id/etGetUsername"
-            android:layout_width="150pt"
-            android:layout_height="wrap_content"
-            android:ems="10"
-            android:inputType="textPersonName"
-            android:hint="Enter username: " />
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="12dp"
+                        android:gravity="center"
+                        android:text="Create your account"
+                        android:textColor="@color/text_primary"
+                        android:textSize="22sp"
+                        android:textStyle="bold" />
 
-        <EditText
-            android:id="@+id/etGetPassword"
-            android:layout_width="150pt"
-            android:layout_height="wrap_content"
-            android:ems="10"
-            android:inputType="textPassword"
-            android:hint="Enter password: " />
+                    <EditText
+                        android:id="@+id/etGetUsername"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="8dp"
+                        android:background="@drawable/bg_input_field"
+                        android:ems="10"
+                        android:hint="Username"
+                        android:inputType="textPersonName"
+                        android:textColor="@color/text_primary"
+                        android:textColorHint="@color/text_hint" />
 
-        <EditText
-            android:id="@+id/etGetEmail"
-            android:layout_width="150pt"
-            android:layout_height="wrap_content"
-            android:ems="10"
-            android:inputType="textPersonName"
-            android:hint="Enter your email: " />
+                    <EditText
+                        android:id="@+id/etGetPassword"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="8dp"
+                        android:background="@drawable/bg_input_field"
+                        android:ems="10"
+                        android:hint="Password"
+                        android:inputType="textPassword"
+                        android:textColor="@color/text_primary"
+                        android:textColorHint="@color/text_hint" />
 
-        <EditText
-            android:id="@+id/etGetStartingWeight"
-            android:layout_width="150pt"
-            android:layout_height="wrap_content"
-            android:ems="10"
-            android:inputType="numberDecimal"
-            android:maxLength="3"
-            android:hint="Enter your weight (kg): " />
+                    <EditText
+                        android:id="@+id/etGetEmail"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="8dp"
+                        android:background="@drawable/bg_input_field"
+                        android:ems="10"
+                        android:hint="Email"
+                        android:inputType="textEmailAddress"
+                        android:textColor="@color/text_primary"
+                        android:textColorHint="@color/text_hint" />
 
-        <TextView
-            android:layout_width="150pt"
-            android:layout_height="wrap_content"
-            android:textSize="11pt"
-            android:layout_marginBottom="10pt"
-            android:layout_marginTop="20pt"
-            android:text="Enter your diet plan info: " />
+                    <EditText
+                        android:id="@+id/etGetStartingWeight"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="14dp"
+                        android:background="@drawable/bg_input_field"
+                        android:ems="10"
+                        android:hint="Weight (kg)"
+                        android:inputType="numberDecimal"
+                        android:maxLength="5"
+                        android:textColor="@color/text_primary"
+                        android:textColorHint="@color/text_hint" />
 
-        <EditText
-            android:id="@+id/etGetTargetCalories"
-            android:layout_width="150pt"
-            android:layout_height="wrap_content"
-            android:ems="10"
-            android:hint="Enter your target calories: "
-            android:maxLength="7"
-            android:inputType="numberDecimal" />
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="10dp"
+                        android:text="Nutrition plan targets"
+                        android:textColor="@color/text_primary"
+                        android:textSize="17sp"
+                        android:textStyle="bold" />
 
-        <EditText
-            android:id="@+id/etGetTargetProteins"
-            android:layout_width="150pt"
-            android:layout_height="wrap_content"
-            android:ems="10"
-            android:hint="Enter your target proteins: "
-            android:maxLength="7"
-            android:inputType="numberDecimal" />
+                    <EditText
+                        android:id="@+id/etGetTargetCalories"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="8dp"
+                        android:background="@drawable/bg_input_field"
+                        android:ems="10"
+                        android:hint="Target calories (kcal)"
+                        android:inputType="numberDecimal"
+                        android:maxLength="7"
+                        android:textColor="@color/text_primary"
+                        android:textColorHint="@color/text_hint" />
 
-        <EditText
-            android:id="@+id/etGetTargetFats"
-            android:layout_width="150pt"
-            android:layout_height="wrap_content"
-            android:ems="10"
-            android:hint="Enter your target fats: "
-            android:maxLength="7"
-            android:inputType="numberDecimal" />
+                    <EditText
+                        android:id="@+id/etGetTargetProteins"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="8dp"
+                        android:background="@drawable/bg_input_field"
+                        android:ems="10"
+                        android:hint="Target protein (g)"
+                        android:inputType="numberDecimal"
+                        android:maxLength="7"
+                        android:textColor="@color/text_primary"
+                        android:textColorHint="@color/text_hint" />
 
-        <Button
-            android:id="@+id/btGetHelpCreatingAPlan"
-            android:layout_width="150pt"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="6pt"
-            android:layout_marginTop="4pt"
-            android:text="Get help creating a plan" />
+                    <EditText
+                        android:id="@+id/etGetTargetFats"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="10dp"
+                        android:background="@drawable/bg_input_field"
+                        android:ems="10"
+                        android:hint="Target fats (g)"
+                        android:inputType="numberDecimal"
+                        android:maxLength="7"
+                        android:textColor="@color/text_primary"
+                        android:textColorHint="@color/text_hint" />
 
-        <CheckBox
-            android:id="@+id/cbRememberRegisteredUserInLocalDatabase"
-            android:layout_width="150pt"
-            android:layout_height="wrap_content"
-            android:checked="true"
-            android:text="Remember user?" />
+                    <Button
+                        android:id="@+id/btGetHelpCreatingAPlan"
+                        style="@style/Widget.FitnessIsUs.Button.Secondary"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="8dp"
+                        android:text="Get help creating a plan" />
 
-        <Button
-            android:id="@+id/btRegister"
-            android:layout_width="125pt"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10pt"
-            android:text="Register" />
+                    <CheckBox
+                        android:id="@+id/cbRememberRegisteredUserInLocalDatabase"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:checked="true"
+                        android:text="Remember user?"
+                        android:textColor="@color/text_primary" />
+
+                    <Button
+                        android:id="@+id/btRegister"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:text="Register" />
+                </LinearLayout>
             </LinearLayout>
         </ScrollView>
     </LinearLayout>
@@ -130,21 +172,23 @@
         android:id="@+id/registerLoadingLinearLayout"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:gravity="center"
         android:orientation="vertical"
-        android:visibility="gone"
-        android:gravity="center">
+        android:visibility="gone">
 
         <TextView
-            android:layout_width="150pt"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textSize="20pt"
+            android:layout_margin="16dp"
             android:gravity="center"
-            android:layout_margin="10pt"
-            android:text="Please wait..." />
+            android:text="Please wait..."
+            android:textColor="@color/text_on_media"
+            android:textSize="22sp"
+            android:textStyle="bold" />
 
         <ProgressBar
             style="?android:attr/progressBarStyle"
-            android:layout_width="150pt"
-            android:layout_height="150pt" />
+            android:layout_width="72dp"
+            android:layout_height="72dp" />
     </LinearLayout>
 </LinearLayout>

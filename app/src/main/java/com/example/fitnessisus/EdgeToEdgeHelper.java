@@ -14,11 +14,14 @@ import androidx.core.view.WindowInsetsCompat;
 public class EdgeToEdgeHelper {
 
     public static void setup(AppCompatActivity activity) {
-        EdgeToEdge.enable(
-                activity,
-                SystemBarStyle.dark(Color.TRANSPARENT),
-                SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
-        );
+        setup(activity, false);
+    }
+
+    public static void setup(AppCompatActivity activity, boolean darkNavBar) {
+        SystemBarStyle navStyle = darkNavBar
+                ? SystemBarStyle.dark(Color.TRANSPARENT)
+                : SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT);
+        EdgeToEdge.enable(activity, SystemBarStyle.dark(Color.TRANSPARENT), navStyle);
     }
 
     public static void applyStatusBarColor(AppCompatActivity activity) {

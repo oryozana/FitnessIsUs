@@ -11,23 +11,41 @@
         android:id="@+id/loginAndRegisterVideoView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_alignParentTop="true"
-        android:layout_alignParentBottom="true"
         android:layout_alignParentStart="true"
-        android:layout_alignParentEnd="true"/>
+        android:layout_alignParentTop="true"
+        android:layout_alignParentEnd="true"
+        android:layout_alignParentBottom="true" />
+
+    <ImageView
+        android:id="@+id/loginAndRegisterBackgroundImage"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop"
+        android:src="@drawable/login_and_register_background" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_video_scrim"
+        android:clickable="false"
+        android:focusable="false"
+        android:importantForAccessibility="no" />
 
     <FrameLayout
         android:id="@+id/loginAndRegisterFragmentHolder"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_above="@id/bnvLoginAndRegister">
-    </FrameLayout>
+        android:layout_above="@id/bnvLoginAndRegister" />
 
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bnvLoginAndRegister"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_alignParentBottom="true"
+        android:background="@color/bottom_nav_bg"
         android:layoutDirection="ltr"
-        app:menu="@menu/login_and_register_menu"/>
+        app:itemIconTint="@color/bottom_nav_item_color"
+        app:itemTextColor="@color/bottom_nav_item_color"
+        app:menu="@menu/login_and_register_menu" />
 </RelativeLayout>

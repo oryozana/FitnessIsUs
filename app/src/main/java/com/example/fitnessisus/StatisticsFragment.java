@@ -155,7 +155,7 @@ public class StatisticsFragment extends Fragment {
             plan = User.getCurrentUser().getCurrentPlan();
             dailyMenu = DailyMenu.getTodayMenuFromAllDailyMenus(currentDate);
 
-            tvInternetMessage.setText("Menu and Plan are about: Today");
+            tvInternetMessage.setText("Stats for: Today");
             tvNoInternetMessage.setVisibility(View.VISIBLE);
         }
         else{
@@ -165,9 +165,9 @@ public class StatisticsFragment extends Fragment {
             plan = Plan.receivePlanFromDate(dailyMenu.getDate());
 
             if(dailyMenu.getDate().equals(currentDate))
-                tvInternetMessage.setText("Menu and Plan are about: Today");
+                tvInternetMessage.setText("Stats for: Today");
             else
-                tvInternetMessage.setText("Menu and Plan are about: " + dailyMenu.getDate());
+                tvInternetMessage.setText("Stats for: " + dailyMenu.getDate().replace("_", "/"));
 
             tvInternetMessage.setVisibility(View.VISIBLE);
             tvNoInternetMessage.setVisibility(View.INVISIBLE);
@@ -176,145 +176,60 @@ public class StatisticsFragment extends Fragment {
         if (plan == null || dailyMenu == null)
             return;
 
-        tvShowGoal.setText("Your goal is: " + plan.getGoal());
+        tvShowGoal.setText("Goal: " + plan.getGoal());
 
-        pcCalories.clearChart();
-        pcProteins.clearChart();
-        pcFats.clearChart();
+        boolean isBulk = "Gain weight".equalsIgnoreCase(plan.getGoal());
 
-        // Calories:
-        tvTargetCaloriesAtPlan.setText("Target: " + plan.getTargetCalories());
-        tvTargetCaloriesAtDailyMenu.setText("You ate: " + dailyMenu.getTotalCalories());
+        updateMacroChart(
+                pcCalories, tvTargetCaloriesAtPlan, tvTargetCaloriesAtDailyMenu, tvCaloriesLeft, tvCaloriesMultiplication,
+                dailyMenu.getTotalCalories(), plan.getTargetCalories(), "kcal", isBulk
+        );
+        updateMacroChart(
+                pcProteins, tvTargetProteinsAtPlan, tvTargetProteinsAtDailyMenu, tvProteinsLeft, tvProteinsMultiplication,
+                dailyMenu.getTotalProteins(), plan.getTargetProteins(), "g", true
+        );
+        updateMacroChart(
+                pcFats, tvTargetFatsAtPlan, tvTargetFatsAtDailyMenu, tvFatsLeft, tvFatsMultiplication,
+                dailyMenu.getTotalFats(), plan.getTargetFats(), "g", isBulk
+        );
+    }
 
-        int caloriesLeftPercentage;
-        if(dailyMenu.getTotalCalories() <= plan.getTargetCalories() * 100)
-            caloriesLeftPercentage = Math.toIntExact(Math.round((dailyMenu.getTotalCalories() / plan.getTargetCalories()) * 100));
-        else
-            caloriesLeftPercentage = 100 * 10 + 1;
+    private void updateMacroChart(PieChart chart, TextView tvTarget, TextView tvAte, TextView tvLeft, TextView tvPct,
+                                  double ate, double target, String unit, boolean positiveWhenHit) {
+        chart.clearChart();
 
-        int overCaloriesPie = 1;
-        while(caloriesLeftPercentage > 100){
-            if(overCaloriesPie < 10)
-                overCaloriesPie++;
+        long ateRounded = Math.round(ate);
+        long targetRounded = Math.round(target);
 
-            caloriesLeftPercentage -= 100;
+        tvTarget.setText("Target: " + targetRounded + " " + unit);
+        tvAte.setText("You ate: " + ateRounded + " " + unit);
+
+        int pct = target > 0 ? (int) Math.round((ate / target) * 100.0) : 0;
+        tvPct.setText(pct + "%");
+
+        long diff = targetRounded - ateRounded;
+        int fillColor;
+        if (diff >= 0) {
+            tvLeft.setText("Remaining: " + diff + " " + unit);
+            fillColor = green;
+        } else {
+            long extra = -diff;
+            if (positiveWhenHit) {
+                tvLeft.setText("Goal hit! (+" + extra + " " + unit + ")");
+                fillColor = green;
+            } else {
+                tvLeft.setText("Over by: " + extra + " " + unit);
+                fillColor = red;
+            }
         }
 
-        if(overCaloriesPie < 10)
-            tvCaloriesMultiplication.setText("X" + overCaloriesPie);
-        else
-            tvCaloriesMultiplication.setText("XXX");
+        int filledSlice = Math.min(Math.max(pct, 0), 100);
+        int emptySlice = 100 - filledSlice;
 
-
-        double caloriesHaveLeft = Math.round((plan.getTargetCalories() - dailyMenu.getTotalCalories()) * 1000) / 1000;
-        int caloriesColorProgress, caloriesColorHaveLeft = gray;
-
-        if(caloriesHaveLeft >= 0) {
-            tvCaloriesLeft.setText("Have left: " + caloriesHaveLeft);
-            caloriesColorProgress = green;
-        }
-        else {
-            tvCaloriesLeft.setText("Exceeded by: " + (caloriesHaveLeft * (-1)));
-            caloriesColorProgress = red;
-
-            if(overCaloriesPie > 2)
-                caloriesColorHaveLeft = red;
-            else
-                caloriesColorHaveLeft = green;
-        }
-
-        pcCalories.addPieSlice(new PieModel("Calories ate", caloriesLeftPercentage, caloriesColorProgress));
-        pcCalories.addPieSlice(new PieModel("Calories left", 100 - caloriesLeftPercentage, caloriesColorHaveLeft));
-
-
-        // Proteins:
-        tvTargetProteinsAtPlan.setText("Target: " + plan.getTargetProteins());
-        tvTargetProteinsAtDailyMenu.setText("You ate: " + dailyMenu.getTotalProteins());
-
-        int proteinsLeftPercentage;
-        if(dailyMenu.getTotalProteins() <= plan.getTargetProteins() * 100)
-            proteinsLeftPercentage = Math.toIntExact(Math.round((dailyMenu.getTotalProteins() / plan.getTargetProteins()) * 100));
-        else
-            proteinsLeftPercentage = 100 * 10 + 1;
-
-        int overProteinsPie = 1;
-        while(proteinsLeftPercentage > 100){
-            if(overProteinsPie < 10)
-                overProteinsPie++;
-
-            proteinsLeftPercentage -= 100;
-        }
-
-        if(overProteinsPie < 10)
-            tvProteinsMultiplication.setText("X" + overProteinsPie);
-        else
-            tvProteinsMultiplication.setText("XXX");
-
-
-        double proteinsHaveLeft = Math.round((plan.getTargetProteins() - dailyMenu.getTotalProteins()) * 1000) / 1000;
-        int proteinsColorProgress, proteinsColorHaveLeft = gray;
-
-        if(proteinsHaveLeft >= 0) {
-            tvProteinsLeft.setText("Have left: " + proteinsHaveLeft);
-            proteinsColorProgress = green;
-        }
-        else {
-            tvProteinsLeft.setText("Exceeded by: " + (proteinsHaveLeft * (-1)));
-            proteinsColorProgress = red;
-
-            if(overProteinsPie > 2)
-                proteinsColorHaveLeft = red;
-            else
-                proteinsColorHaveLeft = green;
-        }
-
-        pcProteins.addPieSlice(new PieModel("Proteins ate", proteinsLeftPercentage, proteinsColorProgress));
-        pcProteins.addPieSlice(new PieModel("Proteins left", 100 - proteinsLeftPercentage, proteinsColorHaveLeft));
-
-
-        // Fats:
-        tvTargetFatsAtPlan.setText("Target: " + plan.getTargetFats());
-        tvTargetFatsAtDailyMenu.setText("You ate: " + dailyMenu.getTotalFats());
-
-        int fatsLeftPercentage;
-        if(dailyMenu.getTotalFats() <= plan.getTargetFats() * 100)
-            fatsLeftPercentage = Math.toIntExact(Math.round((dailyMenu.getTotalFats() / plan.getTargetFats()) * 100));
-        else
-            fatsLeftPercentage = 100 * 10 + 1;
-
-        int overFatsPie = 1;
-        while(fatsLeftPercentage > 100){
-            if(overFatsPie < 10)
-                overFatsPie++;
-
-            fatsLeftPercentage -= 100;
-        }
-
-        if(overFatsPie < 10)
-            tvFatsMultiplication.setText("X" + overFatsPie);
-        else
-            tvFatsMultiplication.setText("XXX");
-
-
-        double fatsHaveLeft = Math.round((plan.getTargetFats() - dailyMenu.getTotalFats()) * 1000) / 1000;
-        int fatsColorProgress, fatsColorHaveLeft = gray;
-
-        if(fatsHaveLeft >= 0) {
-            tvFatsLeft.setText("Have left: " + fatsHaveLeft);
-            fatsColorProgress = green;
-        }
-        else {
-            tvFatsLeft.setText("Exceeded by: " + (fatsHaveLeft * (-1)));
-            fatsColorProgress = red;
-
-            if(overFatsPie > 2)
-                fatsColorHaveLeft = red;
-            else
-                fatsColorHaveLeft = green;
-        }
-
-        pcFats.addPieSlice(new PieModel("Fats ate", fatsLeftPercentage, fatsColorProgress));
-        pcFats.addPieSlice(new PieModel("Fats left", 100 - fatsLeftPercentage, fatsColorHaveLeft));
+        if (filledSlice > 0)
+            chart.addPieSlice(new PieModel("Ate", filledSlice, fillColor));
+        if (emptySlice > 0 || filledSlice == 0)
+            chart.addPieSlice(new PieModel("Left", emptySlice == 0 ? 100 : emptySlice, gray));
     }
 
     public void setCustomNetworkConnectionReceiver() {

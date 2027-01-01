@@ -36,6 +36,7 @@ import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 
 import java.util.ArrayList;
+import java.util.Calendar;
 
 public class FoodSelectionFragment extends Fragment implements View.OnClickListener {
 
@@ -225,7 +226,7 @@ public class FoodSelectionFragment extends Fragment implements View.OnClickListe
         AlertDialog.Builder adb;
         adb = new AlertDialog.Builder(getActivity());
         adb.setTitle("Custom meals not found!");
-        adb.setMessage("It's seems like no one saved any custom meal so far, you can be the first!.");
+        adb.setMessage("No custom meals have been shared yet. You can be the first!");
         adb.setIcon(R.drawable.ic_food_icon);
         adb.setCancelable(false);
 
@@ -249,13 +250,13 @@ public class FoodSelectionFragment extends Fragment implements View.OnClickListe
 
         View customAlertDialog = LayoutInflater.from(getActivity()).inflate(R.layout.alert_dialog_ingredient_overview, null);
         TextView tvAlertDialogIngredientName = (TextView) customAlertDialog.findViewById(R.id.tvAlertDialogIngredientName);
-        tvAlertDialogIngredientName.setText("Name: " + ingredient.getName());
+        tvAlertDialogIngredientName.setText(ingredient.getName().substring(0, 1).toUpperCase() + ingredient.getName().substring(1));
         TextView tvAlertDialogIngredientCalories = (TextView) customAlertDialog.findViewById(R.id.tvAlertDialogIngredientCalories);
-        tvAlertDialogIngredientCalories.setText("Calories: " + ingredient.getCalories());
+        tvAlertDialogIngredientCalories.setText("Calories: " + Math.round(ingredient.getCalories()) + " kcal");
         TextView tvAlertDialogIngredientProteins = (TextView) customAlertDialog.findViewById(R.id.tvAlertDialogIngredientProteins);
-        tvAlertDialogIngredientProteins.setText("Proteins: " + ingredient.getProteins());
+        tvAlertDialogIngredientProteins.setText("Protein: " + ingredient.getProteins() + " g");
         TextView tvAlertDialogIngredientFats = (TextView) customAlertDialog.findViewById(R.id.tvAlertDialogIngredientFats);
-        tvAlertDialogIngredientFats.setText("Fats: " + ingredient.getFats());
+        tvAlertDialogIngredientFats.setText("Fats: " + ingredient.getFats() + " g");
 
         ImageView ivAlertDialogIngredientImage = (ImageView) customAlertDialog.findViewById(R.id.ivAlertDialogIngredientImage);
         ivAlertDialogIngredientImage.setImageResource(ingredient.getImgId());
@@ -264,6 +265,13 @@ public class FoodSelectionFragment extends Fragment implements View.OnClickListe
         String[] selectMealOptions = new String[]{"Breakfast", "Lunch", "Dinner"};
         ArrayAdapter<String> alertDialogSelectedMealAdapter = new ArrayAdapter<String>(getActivity(), android.R.layout.simple_spinner_dropdown_item, selectMealOptions);
         sAlertDialogSelectMeal.setAdapter(alertDialogSelectedMealAdapter);
+        int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
+        if (hour >= 18)
+            sAlertDialogSelectMeal.setSelection(2);
+        else if (hour >= 12)
+            sAlertDialogSelectMeal.setSelection(1);
+        else
+            sAlertDialogSelectMeal.setSelection(0);
 
         LinearLayout alertDialogMealSelectionLinearLayout = (LinearLayout) customAlertDialog.findViewById(R.id.alertDialogMealSelectionLinearLayout);
 
@@ -282,14 +290,14 @@ public class FoodSelectionFragment extends Fragment implements View.OnClickListe
             public void onTextChanged(CharSequence s, int start, int before, int count) {
                 if(!etAlertDialogIngredientGrams.getText().toString().equals("")){
                     tmpIngredient.setGrams(Integer.parseInt(etAlertDialogIngredientGrams.getText().toString()));
-                    tvAlertDialogIngredientCalories.setText("Calories: " + tmpIngredient.getCalories());
-                    tvAlertDialogIngredientProteins.setText("Proteins: " + tmpIngredient.getProteins());
-                    tvAlertDialogIngredientFats.setText("Fats: " + tmpIngredient.getFats());
+                    tvAlertDialogIngredientCalories.setText("Calories: " + Math.round(tmpIngredient.getCalories()) + " kcal");
+                    tvAlertDialogIngredientProteins.setText("Protein: " + tmpIngredient.getProteins() + " g");
+                    tvAlertDialogIngredientFats.setText("Fats: " + tmpIngredient.getFats() + " g");
                 }
                 else{
-                    tvAlertDialogIngredientCalories.setText("Calories: 0");
-                    tvAlertDialogIngredientProteins.setText("Proteins: 0");
-                    tvAlertDialogIngredientFats.setText("Fats: 0");
+                    tvAlertDialogIngredientCalories.setText("Calories: 0 kcal");
+                    tvAlertDialogIngredientProteins.setText("Protein: 0 g");
+                    tvAlertDialogIngredientFats.setText("Fats: 0 g");
                 }
             }
 
@@ -324,6 +332,7 @@ public class FoodSelectionFragment extends Fragment implements View.OnClickListe
                     String selectedMeal = sAlertDialogSelectMeal.getSelectedItem().toString();
                     int grams = Integer.parseInt(etAlertDialogIngredientGrams.getText().toString());
 
+                    todayMenu = DailyMenu.getTodayMenu();
                     if(cameFrom.equals("CustomMealsFragment")) {
                         DailyMenu.getCustomMeal().addNeededIngredientForMeal(getActivity(), new Ingredient(Ingredient.getIngredientByName(ingredient.getName()), grams), "");
                         getActivity().getSupportFragmentManager().beginTransaction().replace(R.id.mainActivityFrameLayout, customMealsFragment).commit();
@@ -334,7 +343,7 @@ public class FoodSelectionFragment extends Fragment implements View.OnClickListe
                     uploadInfoTask = new MainActivity.UploadInfoTask(getActivity());
                     uploadInfoTask.execute();
 
-                    DailyMenu.saveDailyMenuIntoFile(todayMenu, getActivity());
+                    DailyMenu.saveDailyMenuIntoFile(DailyMenu.getTodayMenu(), getActivity());
 
                     ad.cancel();
                 }

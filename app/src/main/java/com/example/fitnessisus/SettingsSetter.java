@@ -37,6 +37,7 @@ import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.widget.ImageView;
 import android.widget.VideoView;
 
 import java.util.ArrayList;
@@ -45,7 +46,9 @@ import java.util.Calendar;
 public class SettingsSetter extends AppCompatActivity implements View.OnClickListener {
 
     private VideoView videoView;
+    private ImageView bgImageView;
     private MediaPlayer mediaPlayer;
+    private boolean videoSuspended = false;
 
     RadioGroup rgPlayMusic, rgUseVideos, rgSendNotifications, rgChooseClockOrWeather;
     RadioButton rbWeatherInfo, rbEnableNotifications;
@@ -68,7 +71,7 @@ public class SettingsSetter extends AppCompatActivity implements View.OnClickLis
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        EdgeToEdgeHelper.setup(this);
+        EdgeToEdgeHelper.setup(this, true);
         setContentView(R.layout.activity_settings_setter);
         EdgeToEdgeHelper.applyStatusBarColor(this);
         EdgeToEdgeHelper.applyAllInsets(this, findViewById(R.id.settingsSetterScrollView));
@@ -128,6 +131,7 @@ public class SettingsSetter extends AppCompatActivity implements View.OnClickLis
 
         settingsSetterLinearLayout = (LinearLayout) findViewById(R.id.settingsSetterLinearLayout);
         videoView = (VideoView) findViewById(R.id.settingsSetterVideoView);
+        bgImageView = (ImageView) findViewById(R.id.settingsSetterBackgroundImage);
 
         tvCurrentSongName = (TextView) findViewById(R.id.tvCurrentSongName);
 
@@ -217,20 +221,20 @@ public class SettingsSetter extends AppCompatActivity implements View.OnClickLis
             AlarmManager alarmManager = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
 
             PendingIntent pendingIntent1 = PendingIntent.getBroadcast(SettingsSetter.this, requestsCodes[0], after, PendingIntent.FLAG_IMMUTABLE);
-            calendar.set(Calendar.HOUR_OF_DAY, 10);
-            calendar.set(Calendar.MINUTE, 0);
+            calendar.set(Calendar.HOUR_OF_DAY, 9);
+            calendar.set(Calendar.MINUTE, 30);
             calendar.set(Calendar.SECOND,0);
             alarmManager.setRepeating(AlarmManager.RTC_WAKEUP, calendar.getTimeInMillis(), AlarmManager.INTERVAL_DAY, pendingIntent1);
 
             PendingIntent pendingIntent2 = PendingIntent.getBroadcast(SettingsSetter.this, requestsCodes[1], after, PendingIntent.FLAG_IMMUTABLE);
-            calendar.set(Calendar.HOUR_OF_DAY, 16);
-            calendar.set(Calendar.MINUTE, 30);
+            calendar.set(Calendar.HOUR_OF_DAY, 14);
+            calendar.set(Calendar.MINUTE, 0);
             calendar.set(Calendar.SECOND,0);
             alarmManager.setRepeating(AlarmManager.RTC_WAKEUP, calendar.getTimeInMillis(), AlarmManager.INTERVAL_DAY, pendingIntent2);
 
             PendingIntent pendingIntent3 = PendingIntent.getBroadcast(SettingsSetter.this, requestsCodes[2], after, PendingIntent.FLAG_IMMUTABLE);
-            calendar.set(Calendar.HOUR_OF_DAY, 22);
-            calendar.set(Calendar.MINUTE, 30);
+            calendar.set(Calendar.HOUR_OF_DAY, 20);
+            calendar.set(Calendar.MINUTE, 0);
             calendar.set(Calendar.SECOND,0);
             alarmManager.setRepeating(AlarmManager.RTC_WAKEUP, calendar.getTimeInMillis(), AlarmManager.INTERVAL_DAY, pendingIntent3);
         }
@@ -282,7 +286,8 @@ public class SettingsSetter extends AppCompatActivity implements View.OnClickLis
         if(!showDigitalClockAtStart)
             rgChooseClockOrWeather.check(R.id.rbWeatherInfo);
 
-        tvCurrentSongName.setText("Current song: " + fileAndDatabaseHelper.getCurrentActiveSong().getName());
+        String songDisplay = fileAndDatabaseHelper.getCurrentActiveSong().getName().replace("_", " ");
+        tvCurrentSongName.setText("Current song: " + songDisplay);
     }
 
     public void saveSettings(){
@@ -347,16 +352,21 @@ public class SettingsSetter extends AppCompatActivity implements View.OnClickLis
         AlertDialog ad;
         AlertDialog.Builder adb;
         adb = new AlertDialog.Builder(this);
-        adb.setTitle("Your settings are: ");
-        adb.setMessage("Play music ?: " + playMusic + "\n" + "Use videos ?: " + useVideos + "\n" + "Send notifications ?: " + sendNotifications + "\n" + "Show digital clock ?: " + showDigitalClock);
-        adb.setNegativeButton("Continue", new DialogInterface.OnClickListener() {
+        adb.setTitle("Save settings?");
+        adb.setMessage(
+                "Music: " + (playMusic ? "On" : "Off") + "\n"
+                        + "Background: " + (useVideos ? "Videos" : "Images") + "\n"
+                        + "Notifications: " + (sendNotifications ? "On" : "Off") + "\n"
+                        + "Top display: " + (showDigitalClock ? "Digital clock" : "Weather")
+        );
+        adb.setNegativeButton("Keep editing", new DialogInterface.OnClickListener() {
             @Override
             public void onClick(DialogInterface dialogInterface, int i) {
 
             }
         });
 
-        adb.setNeutralButton("Don't save", new DialogInterface.OnClickListener() {
+        adb.setNeutralButton("Discard", new DialogInterface.OnClickListener() {
             @Override
             public void onClick(DialogInterface dialogInterface, int i) {
                 chooseIfWantToSave = true;
@@ -608,19 +618,34 @@ public class SettingsSetter extends AppCompatActivity implements View.OnClickLis
     }
 
     public void initiateVideoPlayer(){
+        bgImageView.setImageResource(R.drawable.settings_setter_background);
+        bgImageView.setVisibility(View.VISIBLE);
+
         videoView.setAudioFocusRequest(AudioManager.AUDIOFOCUS_NONE);
-        Uri uri = Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.settings_setter_video_background);
-        videoView.setVideoURI(uri);
-
-        if(me.getBooleanExtra("useVideos", true))
-            videoView.start();
-
         videoView.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
             @Override
             public void onPrepared(MediaPlayer mp) {
                 mp.setLooping(true);
+                mp.setVolume(0f, 0f);
+                mp.setVideoScalingMode(MediaPlayer.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING);
+                mp.setOnInfoListener((player, what, extra) -> {
+                    if (what == MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START && bgImageView != null) {
+                        bgImageView.setVisibility(View.GONE);
+                    }
+                    return false;
+                });
             }
         });
+        videoView.setOnErrorListener((mp, what, extra) -> {
+            if (bgImageView != null)
+                bgImageView.setVisibility(View.VISIBLE);
+            return true;
+        });
+
+        if (me.getBooleanExtra("useVideos", true)) {
+            Uri uri = Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.settings_setter_video_background);
+            videoView.setVideoURI(uri);
+        }
     }
 
     public void initiateMediaPlayer(){
@@ -634,25 +659,20 @@ public class SettingsSetter extends AppCompatActivity implements View.OnClickLis
     @Override
     protected void onPostResume() {
         super.onPostResume();
-        View rootView = findViewById(R.id.settingsSetterRoot);
-        if(!me.getBooleanExtra("useVideos", true)){
-            rootView.setBackground(getDrawable(R.drawable.settings_setter_background));
+        if (!me.getBooleanExtra("useVideos", true)) {
             videoView.stopPlayback();
             videoView.setVisibility(View.GONE);
-        }
-        else {
-            rootView.setBackground(null);
+            bgImageView.setVisibility(View.VISIBLE);
+            videoSuspended = false;
+        } else {
             videoView.setVisibility(View.VISIBLE);
-            videoView.resume();
-            videoView.start();
+            if (videoSuspended) {
+                videoView.resume();
+                videoSuspended = false;
+            }
+            if (!videoView.isPlaying())
+                videoView.start();
         }
-    }
-
-    @Override
-    protected void onRestart() {
-        if (me.getBooleanExtra("useVideos", true))
-            videoView.start();
-        super.onRestart();
     }
 
     @Override
@@ -670,8 +690,12 @@ public class SettingsSetter extends AppCompatActivity implements View.OnClickLis
 
     @Override
     protected void onPause() {
-        if (videoView != null)
+        if (videoView != null && me.getBooleanExtra("useVideos", true)) {
             videoView.suspend();
+            videoSuspended = true;
+            if (bgImageView != null)
+                bgImageView.setVisibility(View.VISIBLE);
+        }
         if (mediaPlayer != null && mediaPlayer.isPlaying())
             mediaPlayer.pause();
         super.onPause();

@@ -5,7 +5,6 @@
     android:id="@+id/settingsSetterRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/settings_setter_background"
     android:gravity="center|top"
     tools:context=".SettingsSetter">
 
@@ -13,144 +12,196 @@
         android:id="@+id/settingsSetterVideoView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_alignParentTop="true"
-        android:layout_alignParentBottom="true"
         android:layout_alignParentStart="true"
-        android:layout_alignParentEnd="true" />
+        android:layout_alignParentTop="true"
+        android:layout_alignParentEnd="true"
+        android:layout_alignParentBottom="true" />
+
+    <ImageView
+        android:id="@+id/settingsSetterBackgroundImage"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop"
+        android:src="@drawable/settings_setter_background" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_video_scrim"
+        android:clickable="false"
+        android:focusable="false"
+        android:importantForAccessibility="no" />
 
     <ScrollView
         android:id="@+id/settingsSetterScrollView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:fillViewport="true"
-        android:clipToPadding="false">
+        android:clipToPadding="false"
+        android:fillViewport="true">
 
         <LinearLayout
             android:id="@+id/settingsSetterLinearLayout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:gravity="center|top"
             android:orientation="vertical"
-            android:gravity="center|top">
+            android:paddingHorizontal="16dp"
+            android:paddingTop="16dp"
+            android:paddingBottom="24dp">
 
-        <TextView
-            android:layout_width="150pt"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="15pt"
-            android:layout_marginTop="15pt"
-            android:layout_marginEnd="15pt"
-            android:layout_marginBottom="15pt"
-            android:textStyle="bold"
-            android:gravity="center"
-            android:textColor="@color/white"
-            android:text="Set your preferred settings here:"
-            android:textSize="10pt" />
-
-        <RadioGroup
-            android:id="@+id/rgPlayMusic"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="5pt"
-            android:layout_marginTop="5pt"
-            android:layout_marginEnd="5pt"
-            android:layout_marginBottom="5pt">
-
-            <RadioButton
-                android:id="@+id/rbPlayMusic"
+            <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:checked="true"
-                android:text="Play music" />
+                android:layout_marginBottom="16dp"
+                android:gravity="center"
+                android:shadowColor="#80000000"
+                android:shadowDy="1"
+                android:shadowRadius="4"
+                android:text="Settings"
+                android:textColor="@color/text_on_media"
+                android:textSize="22sp"
+                android:textStyle="bold" />
 
-            <RadioButton
-                android:id="@+id/rbMuteMusic"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Mute music" />
-        </RadioGroup>
+                android:background="@drawable/bg_surface_card"
+                android:orientation="vertical"
+                android:padding="16dp">
 
-        <RadioGroup
-            android:id="@+id/rgUseVideos"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_margin="5pt">
+                <RadioGroup
+                    android:id="@+id/rgPlayMusic"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp">
 
-            <RadioButton
-                android:id="@+id/rbUseVideos"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:checked="true"
-                android:text="Use videos" />
+                    <RadioButton
+                        android:id="@+id/rbPlayMusic"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:checked="true"
+                        android:text="Play music"
+                        android:textColor="@color/text_primary" />
 
-            <RadioButton
-                android:id="@+id/rbUseImages"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Use images" />
-        </RadioGroup>
+                    <RadioButton
+                        android:id="@+id/rbMuteMusic"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Mute music"
+                        android:textColor="@color/text_primary" />
+                </RadioGroup>
 
-        <RadioGroup
-            android:id="@+id/rgSendNotifications"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_margin="5pt">
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginVertical="4dp"
+                    android:background="@color/list_divider" />
 
-            <RadioButton
-                android:id="@+id/rbEnableNotifications"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:checked="true"
-                android:text="Send notifications" />
+                <RadioGroup
+                    android:id="@+id/rgUseVideos"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginVertical="8dp">
 
-            <RadioButton
-                android:id="@+id/rbDisableNotifications"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Don't send notifications" />
-        </RadioGroup>
+                    <RadioButton
+                        android:id="@+id/rbUseVideos"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:checked="true"
+                        android:text="Use videos"
+                        android:textColor="@color/text_primary" />
 
-        <RadioGroup
-            android:id="@+id/rgChooseClockOrWeather"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="5pt"
-            android:layout_marginTop="5pt"
-            android:layout_marginEnd="5pt"
-            android:layout_marginBottom="5pt">
+                    <RadioButton
+                        android:id="@+id/rbUseImages"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Use images"
+                        android:textColor="@color/text_primary" />
+                </RadioGroup>
 
-            <RadioButton
-                android:id="@+id/rbDigitalClock"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:checked="true"
-                android:text="Show digital clock" />
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginVertical="4dp"
+                    android:background="@color/list_divider" />
 
-            <RadioButton
-                android:id="@+id/rbWeatherInfo"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Show weather info (click to update location)" />
-        </RadioGroup>
+                <RadioGroup
+                    android:id="@+id/rgSendNotifications"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginVertical="8dp">
 
-        <TextView
-            android:id="@+id/tvCurrentSongName"
-            android:layout_width="125pt"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10pt"
-            android:layout_marginBottom="4pt"
-            android:singleLine="true"
-            android:text="Current song: " />
+                    <RadioButton
+                        android:id="@+id/rbEnableNotifications"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:checked="true"
+                        android:text="Send notifications"
+                        android:textColor="@color/text_primary" />
 
-        <Button
-            android:id="@+id/btChangeMusic"
-            android:layout_width="125pt"
-            android:layout_height="wrap_content"
-            android:text="Change music" />
+                    <RadioButton
+                        android:id="@+id/rbDisableNotifications"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Don't send notifications"
+                        android:textColor="@color/text_primary" />
+                </RadioGroup>
 
-        <Button
-            android:id="@+id/btReturnToRecentActivity"
-            android:layout_width="125pt"
-            android:layout_height="wrap_content"
-            android:text="Finish" />
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginVertical="4dp"
+                    android:background="@color/list_divider" />
+
+                <RadioGroup
+                    android:id="@+id/rgChooseClockOrWeather"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:layout_marginBottom="12dp">
+
+                    <RadioButton
+                        android:id="@+id/rbDigitalClock"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:checked="true"
+                        android:text="Show digital clock"
+                        android:textColor="@color/text_primary" />
+
+                    <RadioButton
+                        android:id="@+id/rbWeatherInfo"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Show weather info (tap to change location)"
+                        android:textColor="@color/text_primary" />
+                </RadioGroup>
+
+                <TextView
+                    android:id="@+id/tvCurrentSongName"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="12dp"
+                    android:ellipsize="end"
+                    android:singleLine="true"
+                    android:text="Current song: "
+                    android:textColor="@color/text_secondary"
+                    android:textSize="14sp" />
+
+                <Button
+                    android:id="@+id/btChangeMusic"
+                    style="@style/Widget.FitnessIsUs.Button.Secondary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:text="Change music" />
+
+                <Button
+                    android:id="@+id/btReturnToRecentActivity"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Finish" />
+            </LinearLayout>
         </LinearLayout>
     </ScrollView>
 </RelativeLayout>

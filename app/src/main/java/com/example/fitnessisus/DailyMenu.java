@@ -499,8 +499,8 @@ public class DailyMenu {
     }
 
     public void addIngredientByMealName(Context context, String selectedMeal, Ingredient ingredient, int grams){
-        if(canAddFood(context, ingredient)){
-            Ingredient tmpIngredient = Ingredient.getIngredientByName(ingredient.getName(), grams);
+        Ingredient tmpIngredient = Ingredient.getIngredientByName(ingredient.getName(), grams);
+        if(canAddFood(context, tmpIngredient)){
             DailyMenu.setTodayMenu(getTodayMenuFromAllDailyMenus(todayMenu.getDate()));
 
             if(todayMenu != null) {
@@ -536,19 +536,23 @@ public class DailyMenu {
     }
 
     public void replaceMeal(Meal meal, String mealType){
+        replaceMeal(meal, meal, mealType);
+    }
+
+    public void replaceMeal(Meal oldMeal, Meal newMeal, String mealType){
         if(mealType.equals("Breakfast")){
-            removeBreakfast(meal);
-            addBreakfast(meal);
+            removeBreakfast(oldMeal);
+            addBreakfast(newMeal);
         }
 
         if(mealType.equals("Lunch")){
-            removeLunch(meal);
-            addLunch(meal);
+            removeLunch(oldMeal);
+            addLunch(newMeal);
         }
 
         if(mealType.equals("Dinner")){
-            removeDinner(meal);
-            addDinner(meal);
+            removeDinner(oldMeal);
+            addDinner(newMeal);
         }
     }
 

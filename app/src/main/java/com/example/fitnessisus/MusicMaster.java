@@ -17,6 +17,7 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
+import android.widget.ImageView;
 import android.widget.Toast;
 import android.widget.VideoView;
 
@@ -26,6 +27,8 @@ public class MusicMaster extends AppCompatActivity implements View.OnClickListen
 
     private MediaPlayer mediaPlayer;
     private VideoView videoView;
+    private ImageView bgImageView;
+    private boolean videoSuspended = false;
 
     Button btFinishMusicMaster, btShuffleMusicMaster;
     LinearLayout musicMasterLinearLayout;
@@ -41,7 +44,7 @@ public class MusicMaster extends AppCompatActivity implements View.OnClickListen
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        EdgeToEdgeHelper.setup(this);
+        EdgeToEdgeHelper.setup(this, true);
         setContentView(R.layout.activity_music_master);
         EdgeToEdgeHelper.applyStatusBarColor(this);
         EdgeToEdgeHelper.applyAllInsets(this, findViewById(R.id.musicMasterScrollView));
@@ -69,6 +72,7 @@ public class MusicMaster extends AppCompatActivity implements View.OnClickListen
             activeSong = Song.getActiveSong();
 
         videoView = (VideoView) findViewById(R.id.musicMasterVideoView);
+        bgImageView = (ImageView) findViewById(R.id.musicMasterBackgroundImage);
         musicMasterLinearLayout = (LinearLayout) findViewById(R.id.musicMasterLinearLayout);
 
         initiateMediaPlayer();
@@ -148,19 +152,34 @@ public class MusicMaster extends AppCompatActivity implements View.OnClickListen
     }
 
     public void initiateVideoPlayer(){
+        bgImageView.setImageResource(R.drawable.music_master_background);
+        bgImageView.setVisibility(View.VISIBLE);
+
         videoView.setAudioFocusRequest(AudioManager.AUDIOFOCUS_NONE);
-        Uri uri = Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.music_master_video_background);
-        videoView.setVideoURI(uri);
-
-        if(me.getBooleanExtra("useVideos", true))
-            videoView.start();
-
         videoView.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
             @Override
             public void onPrepared(MediaPlayer mp) {
                 mp.setLooping(true);
+                mp.setVolume(0f, 0f);
+                mp.setVideoScalingMode(MediaPlayer.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING);
+                mp.setOnInfoListener((player, what, extra) -> {
+                    if (what == MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START && bgImageView != null) {
+                        bgImageView.setVisibility(View.GONE);
+                    }
+                    return false;
+                });
             }
         });
+        videoView.setOnErrorListener((mp, what, extra) -> {
+            if (bgImageView != null)
+                bgImageView.setVisibility(View.VISIBLE);
+            return true;
+        });
+
+        if (me.getBooleanExtra("useVideos", true)) {
+            Uri uri = Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.music_master_video_background);
+            videoView.setVideoURI(uri);
+        }
     }
 
     public void initiateMediaPlayer(){
@@ -205,25 +224,20 @@ public class MusicMaster extends AppCompatActivity implements View.OnClickListen
     @Override
     protected void onPostResume() {
         super.onPostResume();
-        View rootView = findViewById(R.id.musicMasterRoot);
-        if(!me.getBooleanExtra("useVideos", true)){
-            rootView.setBackground(getDrawable(R.drawable.music_master_background));
+        if (!me.getBooleanExtra("useVideos", true)) {
             videoView.stopPlayback();
             videoView.setVisibility(View.GONE);
-        }
-        else {
-            rootView.setBackground(null);
+            bgImageView.setVisibility(View.VISIBLE);
+            videoSuspended = false;
+        } else {
             videoView.setVisibility(View.VISIBLE);
-            videoView.resume();
-            videoView.start();
+            if (videoSuspended) {
+                videoView.resume();
+                videoSuspended = false;
+            }
+            if (!videoView.isPlaying())
+                videoView.start();
         }
-    }
-
-    @Override
-    protected void onRestart() {
-        if (me.getBooleanExtra("useVideos", true))
-            videoView.start();
-        super.onRestart();
     }
 
     @Override
@@ -235,8 +249,12 @@ public class MusicMaster extends AppCompatActivity implements View.OnClickListen
 
     @Override
     protected void onPause() {
-        if (videoView != null)
+        if (videoView != null && me.getBooleanExtra("useVideos", true)) {
             videoView.suspend();
+            videoSuspended = true;
+            if (bgImageView != null)
+                bgImageView.setVisibility(View.VISIBLE);
+        }
         if (mediaPlayer != null && mediaPlayer.isPlaying())
             mediaPlayer.pause();
         super.onPause();
