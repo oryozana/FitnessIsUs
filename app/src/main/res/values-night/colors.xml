@@ -7,8 +7,6 @@
     <color name="brand_on_secondary">#062422</color>
 
     <color name="normal_color_for_icons">#4CC2B8</color>
-    <color name="normal_blue_color_for_views">#6BD6CD</color>
-    <color name="normal_color_for_buttons">#4CC2B8</color>
     <color name="normal_red_color_for_warnings">#FF7B7B</color>
 
     <color name="surface_card">#DE151E22</color>

@@ -11,28 +11,20 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.res.Resources;
-import android.media.AudioManager;
 import android.media.MediaPlayer;
 import android.net.ConnectivityManager;
-import android.net.Uri;
 import android.os.Bundle;
-import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
-import android.view.inputmethod.InputMethodManager;
-import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.RadioGroup;
-import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
-import android.widget.VideoView;
 
 import com.google.android.gms.tasks.OnCompleteListener;
 import com.google.android.gms.tasks.OnFailureListener;
@@ -49,9 +41,7 @@ public class UserInfoScreen extends AppCompatActivity implements View.OnClickLis
     private NetworkConnectionReceiver networkConnectionReceiver;
 
     private MediaPlayer mediaPlayer;
-    private VideoView videoView;
-    private ImageView bgImageView;
-    private boolean videoSuspended = false;
+    private BackgroundVideoController bgVideo;
 
     EditText etGetNewTargetCalories, etGetNewTargetProteins, etGetNewTargetFats;
     Button btSetPrimaryUser, btRemovePrimaryUser, btLogoutUser, btDeleteUser;
@@ -62,8 +52,7 @@ public class UserInfoScreen extends AppCompatActivity implements View.OnClickLis
     ImageView ivProfilePicture;
     LinearLayout linearLayout;
 
-    Plan currentGeneratedPlan, maintainWeightPlan, loseWeightPlan, gainWeightPlan;
-    int currentPlanIndex = 1, maxPlansAmount = 3;
+    Plan currentGeneratedPlan;
     String chosenGoal = "Custom";
 
     TextView tvPictureNumberOutOf, tvNoInternetConnectionToChangePictureMessage;
@@ -122,8 +111,11 @@ public class UserInfoScreen extends AppCompatActivity implements View.OnClickLis
 
         profilePictureSelectionLinearLayout = (LinearLayout) findViewById(R.id.profilePictureSelectionLinearLayout);
         linearLayout = (LinearLayout) findViewById(R.id.userInfoScreenLinearLayout);
-        videoView = (VideoView) findViewById(R.id.userInfoScreenVideoView);
-        bgImageView = (ImageView) findViewById(R.id.userInfoScreenBackgroundImage);
+        bgVideo = new BackgroundVideoController(
+                this,
+                findViewById(R.id.userInfoScreenVideoView),
+                findViewById(R.id.userInfoScreenBackgroundImage)
+        );
 
         ivProfilePicture = (ImageView) findViewById(R.id.ivProfilePicture);
         try {
@@ -339,15 +331,6 @@ public class UserInfoScreen extends AppCompatActivity implements View.OnClickLis
                 String targetFats = etGetNewTargetFats.getText().toString();
                 Plan tmpPlan = new Plan(targetCalories, targetProteins, targetFats);
 
-                if(loseWeightPlan != null && maintainWeightPlan != null && gainWeightPlan != null) {
-                    if (currentPlanIndex == 1)
-                        currentGeneratedPlan = loseWeightPlan;
-                    if (currentPlanIndex == 2)
-                        currentGeneratedPlan = maintainWeightPlan;
-                    if (currentPlanIndex == 3)
-                        currentGeneratedPlan = gainWeightPlan;
-                }
-
                 if(Plan.isTheSamePlan(tmpPlan, currentGeneratedPlan))
                     tmpPlan.setGoal(chosenGoal);
                 else{
@@ -365,70 +348,33 @@ public class UserInfoScreen extends AppCompatActivity implements View.OnClickLis
     }
 
     public boolean passUpdatePlanTests(){
-        boolean passTests = true;
-        String targetCalories = etGetNewTargetCalories.getText().toString();
-        String targetProteins = etGetNewTargetProteins.getText().toString();
-        String targetFats = etGetNewTargetFats.getText().toString();
+        String targetCalories = etGetNewTargetCalories.getText().toString().trim();
+        String targetProteins = etGetNewTargetProteins.getText().toString().trim();
+        String targetFats = etGetNewTargetFats.getText().toString().trim();
 
-        if(targetCalories.replaceAll(" ", "").equals("") || targetCalories.equals(".")){
+        if (!validateTargetValue(targetCalories, 5000, "Target calories"))
+            return false;
+        if (!validateTargetValue(targetProteins, 1000, "Target proteins"))
+            return false;
+        return validateTargetValue(targetFats, 1000, "Target fats");
+    }
+
+    private boolean validateTargetValue(String raw, double maxExclusive, String label) {
+        if (raw.isEmpty() || raw.equals(".")) {
             Toast.makeText(UserInfoScreen.this, "One or more of the fields is empty.", Toast.LENGTH_SHORT).show();
-            passTests = false;
+            return false;
         }
-        else{
-            if(targetCalories.contains(".")) {
-                if (!(targetCalories.split("\\.")[1].length() <= 3)) {
-                    Toast.makeText(UserInfoScreen.this, "Target calories shouldn't be that specific.", Toast.LENGTH_SHORT).show();
-                    passTests = false;
-                }
-            }
-
-            if(!(0 < Double.parseDouble(targetCalories) && Double.parseDouble(targetCalories) < 5000) && passTests){
-                Toast.makeText(UserInfoScreen.this, "Target calories should be between 0 to 5000.", Toast.LENGTH_SHORT).show();
-                passTests = false;
-            }
+        String[] parts = raw.split("\\.");
+        if (parts.length > 1 && parts[1].length() > 3) {
+            Toast.makeText(UserInfoScreen.this, label + " shouldn't be that specific.", Toast.LENGTH_SHORT).show();
+            return false;
         }
-
-        if(passTests){
-            if(targetProteins.replaceAll(" ", "").equals("") || targetProteins.equals(".")){
-                Toast.makeText(UserInfoScreen.this, "One or more of the fields is empty.", Toast.LENGTH_SHORT).show();
-                passTests = false;
-            }
-            else{
-                if(targetProteins.contains(".")) {
-                    if (!(targetProteins.split("\\.")[1].length() <= 3)) {
-                        Toast.makeText(UserInfoScreen.this, "Target proteins shouldn't be that specific.", Toast.LENGTH_SHORT).show();
-                        passTests = false;
-                    }
-                }
-
-                if(!(0 < Double.parseDouble(targetProteins) && Double.parseDouble(targetProteins) < 1000) && passTests){
-                    Toast.makeText(UserInfoScreen.this, "Target proteins should be between 0 to 1000.", Toast.LENGTH_SHORT).show();
-                    passTests = false;
-                }
-            }
+        double value = FormatUtils.parseDouble(raw, -1);
+        if (value <= 0 || value >= maxExclusive) {
+            Toast.makeText(UserInfoScreen.this, label + " should be between 0 to " + (int) maxExclusive + ".", Toast.LENGTH_SHORT).show();
+            return false;
         }
-
-        if(passTests){
-            if(targetFats.replaceAll(" ", "").equals("") || targetFats.equals(".")){
-                Toast.makeText(UserInfoScreen.this, "One or more of the fields is empty.", Toast.LENGTH_SHORT).show();
-                passTests = false;
-            }
-            else{
-                if(targetFats.contains(".")) {
-                    if (!(targetFats.split("\\.")[1].length() <= 3)) {
-                        Toast.makeText(UserInfoScreen.this, "Target fats shouldn't be that specific.", Toast.LENGTH_SHORT).show();
-                        passTests = false;
-                    }
-                }
-
-                if(!(0 < Double.parseDouble(targetFats) && Double.parseDouble(targetFats) < 1000) && passTests){
-                    Toast.makeText(UserInfoScreen.this, "Target fats should be between 0 to 1000.", Toast.LENGTH_SHORT).show();
-                    passTests = false;
-                }
-            }
-        }
-
-        return passTests;
+        return true;
     }
 
     public void updateUserPlanInFirebaseAndInPrimaryUser(String userName, Plan oldPlan, Plan newPlan) {
@@ -493,205 +439,14 @@ public class UserInfoScreen extends AppCompatActivity implements View.OnClickLis
     }
 
     public void generatePlanAlertDialog(){
-        AlertDialog ad;
-        AlertDialog.Builder adb;
-        adb = new AlertDialog.Builder(UserInfoScreen.this);
-
-        View customAlertDialog = LayoutInflater.from(UserInfoScreen.this).inflate(R.layout.alert_dialog_generate_plan, null);
-
-        LinearLayout generatePlansLinearLayout = (LinearLayout) customAlertDialog.findViewById(R.id.generatePlansLinearLayout);
-        EditText etGetAge = (EditText) customAlertDialog.findViewById(R.id.etGetAge);
-        EditText etGetHeight = (EditText) customAlertDialog.findViewById(R.id.etGetHeight);
-        EditText etGetWeight = (EditText) customAlertDialog.findViewById(R.id.etGetWeight);
-        Spinner sHowActiveAreYou = (Spinner) customAlertDialog.findViewById(R.id.sHowActiveAreYou);
-        RadioGroup rgChooseGender = (RadioGroup) customAlertDialog.findViewById(R.id.rgChooseGender);
-        Button btGeneratePlans = (Button) customAlertDialog.findViewById(R.id.btGeneratePlans);
-
-        ArrayAdapter<String> alertDialogAdapter = new ArrayAdapter<String>(UserInfoScreen.this, android.R.layout.simple_spinner_dropdown_item, Plan.activeLevelOptions);
-        sHowActiveAreYou.setAdapter(alertDialogAdapter);
-
-        LinearLayout showPlansLinearLayout = (LinearLayout) customAlertDialog.findViewById(R.id.showPlansLinearLayout);
-        TextView tvPlanName = (TextView) customAlertDialog.findViewById(R.id.tvPlanName);
-        TextView tvPlanCalories = (TextView) customAlertDialog.findViewById(R.id.tvPlanCalories);
-        TextView tvPlanProteins = (TextView) customAlertDialog.findViewById(R.id.tvPlanProteins);
-        TextView tvPlanFats = (TextView) customAlertDialog.findViewById(R.id.tvPlanFats);
-        ImageButton ibtPreviousPlan = (ImageButton) customAlertDialog.findViewById(R.id.ibtPreviousPlan);
-        TextView tvPlanNumberOutOf = (TextView) customAlertDialog.findViewById(R.id.tvPlanNumberOutOf);
-        ImageButton ibtNextPlan = (ImageButton) customAlertDialog.findViewById(R.id.ibtNextPlan);
-        Button btChoosePlan = (Button) customAlertDialog.findViewById(R.id.btChoosePlan);
-        Button btCancelPlan = (Button) customAlertDialog.findViewById(R.id.btCancelPlan);
-
-        adb.setView(customAlertDialog);
-        ad = adb.create();
-
-        btGeneratePlans.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                String testWeight = etGetWeight.getText().toString();
-                String testHeight = etGetHeight.getText().toString();
-                String testAge = etGetAge.getText().toString();
-                String activeLevel = sHowActiveAreYou.getSelectedItem().toString();
-
-                if(passAlertDialogInfoTests(testWeight, testHeight, testAge, activeLevel)) {
-                    double weight = Double.parseDouble(testWeight);
-                    double height = Double.parseDouble(testHeight);
-                    int age = Integer.parseInt(testAge);
-
-                    String gender;
-                    if(rgChooseGender.getCheckedRadioButtonId() == R.id.rbChooseMale)
-                        gender = "Male";
-                    else
-                        gender = "Female";
-
-                    loseWeightPlan = new Plan("Lose weight", gender, weight, height, age, activeLevel);
-                    maintainWeightPlan = new Plan("Maintain weight", gender, weight, height, age, activeLevel);
-                    gainWeightPlan = new Plan("Gain weight", gender, weight, height, age, activeLevel);
-
-                    generatePlansLinearLayout.setVisibility(View.GONE);
-                    showPlansLinearLayout.setVisibility(View.VISIBLE);
-
-                    InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
-                    if (imm != null)
-                        imm.hideSoftInputFromWindow(v.getWindowToken(), 0);
-
-                    tvPlanName.setText("Plan: Lose weight");
-                    tvPlanCalories.setText("Calories: " + Math.round(loseWeightPlan.getTargetCalories()) + " kcal");
-                    tvPlanProteins.setText("Protein: " + Math.round(loseWeightPlan.getTargetProteins()) + " g");
-                    tvPlanFats.setText("Fats: " + Math.round(loseWeightPlan.getTargetFats()) + " g");
-
-                    tvPlanNumberOutOf.setText("Plan 1 of " + maxPlansAmount);
-                    ibtPreviousPlan.setVisibility(View.INVISIBLE);
-                    ibtNextPlan.setVisibility(View.VISIBLE);
-
-                    currentPlanIndex = 1;
-                    currentGeneratedPlan = loseWeightPlan;
-                }
-            }
+        String currentWeight = user != null && user.getWeight() > 0 ? FormatUtils.formatDecimal(user.getWeight()) : "";
+        PlanGeneratorDialog.show(this, currentWeight, selected -> {
+            currentGeneratedPlan = selected;
+            chosenGoal = selected.getGoal();
+            etGetNewTargetCalories.setText(String.valueOf(Math.round(selected.getTargetCalories())));
+            etGetNewTargetProteins.setText(String.valueOf(Math.round(selected.getTargetProteins())));
+            etGetNewTargetFats.setText(String.valueOf(Math.round(selected.getTargetFats())));
         });
-
-        ibtPreviousPlan.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if(0 < currentPlanIndex && currentPlanIndex <= maxPlansAmount){
-                    currentPlanIndex--;
-
-                    if(currentPlanIndex == 1)
-                        currentGeneratedPlan = loseWeightPlan;
-                    if(currentPlanIndex == 2)
-                        currentGeneratedPlan = maintainWeightPlan;
-                    if(currentPlanIndex == 3)
-                        currentGeneratedPlan = gainWeightPlan;
-
-                    tvPlanName.setText("Plan: " + currentGeneratedPlan.getGoal());
-                    tvPlanCalories.setText("Calories: " + Math.round(currentGeneratedPlan.getTargetCalories()) + " kcal");
-                    tvPlanProteins.setText("Protein: " + Math.round(currentGeneratedPlan.getTargetProteins()) + " g");
-                    tvPlanFats.setText("Fats: " + Math.round(currentGeneratedPlan.getTargetFats()) + " g");
-
-                    tvPlanNumberOutOf.setText("Plan " + currentPlanIndex + " of " + maxPlansAmount);
-
-                    ibtNextPlan.setVisibility(View.VISIBLE);
-                    if(currentPlanIndex == 1)
-                        ibtPreviousPlan.setVisibility(View.INVISIBLE);
-                }
-            }
-        });
-
-        ibtNextPlan.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if(0 <= currentPlanIndex && currentPlanIndex < maxPlansAmount) {
-                    currentPlanIndex++;
-
-                    if(currentPlanIndex == 1)
-                        currentGeneratedPlan = loseWeightPlan;
-                    if(currentPlanIndex == 2)
-                        currentGeneratedPlan = maintainWeightPlan;
-                    if(currentPlanIndex == 3)
-                        currentGeneratedPlan = gainWeightPlan;
-
-                    tvPlanName.setText("Plan: " + currentGeneratedPlan.getGoal());
-                    tvPlanCalories.setText("Calories: " + Math.round(currentGeneratedPlan.getTargetCalories()) + " kcal");
-                    tvPlanProteins.setText("Protein: " + Math.round(currentGeneratedPlan.getTargetProteins()) + " g");
-                    tvPlanFats.setText("Fats: " + Math.round(currentGeneratedPlan.getTargetFats()) + " g");
-
-                    tvPlanNumberOutOf.setText("Plan " + currentPlanIndex + " of " + maxPlansAmount);
-
-                    if(1 < currentPlanIndex)
-                        ibtPreviousPlan.setVisibility(View.VISIBLE);
-                    if(currentPlanIndex == maxPlansAmount)
-                        ibtNextPlan.setVisibility(View.INVISIBLE);
-                }
-            }
-        });
-
-        btChoosePlan.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Toast.makeText(UserInfoScreen.this, currentGeneratedPlan.getGoal() + " plan selected!", Toast.LENGTH_SHORT).show();
-                etGetNewTargetCalories.setText(String.valueOf(Math.round(currentGeneratedPlan.getTargetCalories())));
-                etGetNewTargetProteins.setText(String.valueOf(Math.round(currentGeneratedPlan.getTargetProteins())));
-                etGetNewTargetFats.setText(String.valueOf(Math.round(currentGeneratedPlan.getTargetFats())));
-                chosenGoal = currentGeneratedPlan.getGoal();
-                ad.cancel();
-            }
-        });
-
-        btCancelPlan.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                ad.cancel();
-            }
-        });
-
-        ad.show();
-    }
-
-    public boolean passAlertDialogInfoTests(String weight, String height, String age, String activeLevel) {
-        boolean passTests = true;
-
-        if(weight.replaceAll(" ", "").equals("") || weight.equals(".")){
-            Toast.makeText(UserInfoScreen.this, "One or more of the fields is empty.", Toast.LENGTH_SHORT).show();
-            passTests = false;
-        }
-        else{
-            if(!(0 < Double.parseDouble(weight) && Double.parseDouble(weight) < 500)){
-                Toast.makeText(UserInfoScreen.this, "Starting weight should be between 0 to 500 kg.", Toast.LENGTH_SHORT).show();
-                passTests = false;
-            }
-        }
-
-        if(passTests){
-            if(height.replaceAll(" ", "").equals("") || height.equals(".")){
-                Toast.makeText(UserInfoScreen.this, "One or more of the fields is empty.", Toast.LENGTH_SHORT).show();
-                passTests = false;
-            }
-            else{
-                if((!(50 < Double.parseDouble(height) && Double.parseDouble(height) < 250))){
-                    Toast.makeText(UserInfoScreen.this, "Height should be between 50 to 250 cm.", Toast.LENGTH_SHORT).show();
-                    passTests = false;
-                }
-            }
-        }
-
-        if(passTests){
-            if(age.replaceAll(" ", "").equals("")){
-                Toast.makeText(UserInfoScreen.this, "One or more of the fields is empty.", Toast.LENGTH_SHORT).show();
-                passTests = false;
-            }
-            else{
-                if((!(0 < Integer.parseInt(age) && Integer.parseInt(age) < 120))){
-                    Toast.makeText(UserInfoScreen.this, "Age should be between 0 to 120 years.", Toast.LENGTH_SHORT).show();
-                    passTests = false;
-                }
-            }
-        }
-
-        if(activeLevel == null && passTests){
-            Toast.makeText(UserInfoScreen.this, "Choose an active level first.", Toast.LENGTH_SHORT).show();
-            passTests = false;
-        }
-
-        return passTests;
     }
 
     public void deleteUserAlertDialog(){
@@ -826,34 +581,7 @@ public class UserInfoScreen extends AppCompatActivity implements View.OnClickLis
     }
 
     public void initiateVideoPlayer(){
-        bgImageView.setImageResource(R.drawable.user_info_screen_background);
-        bgImageView.setVisibility(View.VISIBLE);
-
-        videoView.setAudioFocusRequest(AudioManager.AUDIOFOCUS_NONE);
-        videoView.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
-            @Override
-            public void onPrepared(MediaPlayer mp) {
-                mp.setLooping(true);
-                mp.setVolume(0f, 0f);
-                mp.setVideoScalingMode(MediaPlayer.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING);
-                mp.setOnInfoListener((player, what, extra) -> {
-                    if (what == MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START && bgImageView != null) {
-                        bgImageView.setVisibility(View.GONE);
-                    }
-                    return false;
-                });
-            }
-        });
-        videoView.setOnErrorListener((mp, what, extra) -> {
-            if (bgImageView != null)
-                bgImageView.setVisibility(View.VISIBLE);
-            return true;
-        });
-
-        if (me.getBooleanExtra("useVideos", true)) {
-            Uri uri = Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.user_selection_screen_background_video);
-            videoView.setVideoURI(uri);
-        }
+        bgVideo.init(me.getBooleanExtra("useVideos", true), R.drawable.user_info_screen_background, R.raw.user_selection_screen_background_video);
     }
 
     public void initiateMediaPlayer(){
@@ -891,22 +619,8 @@ public class UserInfoScreen extends AppCompatActivity implements View.OnClickLis
     @Override
     protected void onPostResume() {
         super.onPostResume();
-        if (videoView == null)
-            return;
-        if (!me.getBooleanExtra("useVideos", true)) {
-            videoView.stopPlayback();
-            videoView.setVisibility(View.GONE);
-            bgImageView.setVisibility(View.VISIBLE);
-            videoSuspended = false;
-        } else {
-            videoView.setVisibility(View.VISIBLE);
-            if (videoSuspended) {
-                videoView.resume();
-                videoSuspended = false;
-            }
-            if (!videoView.isPlaying())
-                videoView.start();
-        }
+        if (bgVideo != null)
+            bgVideo.onPostResume(me.getBooleanExtra("useVideos", true), R.drawable.user_info_screen_background, R.raw.user_selection_screen_background_video);
     }
 
     @Override
@@ -937,12 +651,8 @@ public class UserInfoScreen extends AppCompatActivity implements View.OnClickLis
             }
         }
 
-        if (videoView != null && me.getBooleanExtra("useVideos", true)) {
-            videoView.suspend();
-            videoSuspended = true;
-            if (bgImageView != null)
-                bgImageView.setVisibility(View.VISIBLE);
-        }
+        if (bgVideo != null)
+            bgVideo.onPause(me.getBooleanExtra("useVideos", true));
         if (mediaPlayer != null && mediaPlayer.isPlaying())
             mediaPlayer.pause();
         super.onPause();
@@ -950,8 +660,8 @@ public class UserInfoScreen extends AppCompatActivity implements View.OnClickLis
 
     @Override
     protected void onDestroy() {
-        if (videoView != null)
-            videoView.stopPlayback();
+        if (bgVideo != null)
+            bgVideo.onDestroy();
         if (mediaPlayer != null) {
             if (mediaPlayer.isPlaying())
                 mediaPlayer.stop();

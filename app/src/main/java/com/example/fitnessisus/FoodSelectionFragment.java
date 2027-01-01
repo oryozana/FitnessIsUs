@@ -40,7 +40,7 @@ import java.util.Calendar;
 
 public class FoodSelectionFragment extends Fragment implements View.OnClickListener {
 
-    MainActivity.UploadInfoTask uploadInfoTask;
+    UploadInfoTask uploadInfoTask;
 
     CustomMealsFragment customMealsFragment = new CustomMealsFragment();
     MealOverviewFragment mealOverviewFragment;
@@ -288,13 +288,13 @@ public class FoodSelectionFragment extends Fragment implements View.OnClickListe
 
             @Override
             public void onTextChanged(CharSequence s, int start, int before, int count) {
-                if(!etAlertDialogIngredientGrams.getText().toString().equals("")){
-                    tmpIngredient.setGrams(Integer.parseInt(etAlertDialogIngredientGrams.getText().toString()));
+                int grams = FormatUtils.parseInt(etAlertDialogIngredientGrams.getText().toString(), 0);
+                if (grams > 0) {
+                    tmpIngredient.setGrams(grams);
                     tvAlertDialogIngredientCalories.setText("Calories: " + Math.round(tmpIngredient.getCalories()) + " kcal");
-                    tvAlertDialogIngredientProteins.setText("Protein: " + tmpIngredient.getProteins() + " g");
-                    tvAlertDialogIngredientFats.setText("Fats: " + tmpIngredient.getFats() + " g");
-                }
-                else{
+                    tvAlertDialogIngredientProteins.setText("Protein: " + FormatUtils.formatDecimal(tmpIngredient.getProteins()) + " g");
+                    tvAlertDialogIngredientFats.setText("Fats: " + FormatUtils.formatDecimal(tmpIngredient.getFats()) + " g");
+                } else {
                     tvAlertDialogIngredientCalories.setText("Calories: 0 kcal");
                     tvAlertDialogIngredientProteins.setText("Protein: 0 g");
                     tvAlertDialogIngredientFats.setText("Fats: 0 g");
@@ -330,7 +330,11 @@ public class FoodSelectionFragment extends Fragment implements View.OnClickListe
 
                 if(passTests){
                     String selectedMeal = sAlertDialogSelectMeal.getSelectedItem().toString();
-                    int grams = Integer.parseInt(etAlertDialogIngredientGrams.getText().toString());
+                    int grams = FormatUtils.parseInt(etAlertDialogIngredientGrams.getText().toString(), 0);
+                    if (grams <= 0) {
+                        Toast.makeText(getActivity(), "Must be more than 0 grams.", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
 
                     todayMenu = DailyMenu.getTodayMenu();
                     if(cameFrom.equals("CustomMealsFragment")) {
@@ -340,7 +344,7 @@ public class FoodSelectionFragment extends Fragment implements View.OnClickListe
                     else
                         todayMenu.addIngredientByMealName(getActivity(), selectedMeal, ingredient, grams);
 
-                    uploadInfoTask = new MainActivity.UploadInfoTask(getActivity());
+                    uploadInfoTask = new UploadInfoTask(getActivity());
                     uploadInfoTask.execute();
 
                     DailyMenu.saveDailyMenuIntoFile(DailyMenu.getTodayMenu(), getActivity());

@@ -1,67 +1,43 @@
 package com.example.fitnessisus;
 
 import androidx.activity.OnBackPressedCallback;
-import androidx.appcompat.app.AppCompatActivity;
-
-import android.content.IntentFilter;
-import android.content.SharedPreferences;
-import android.content.pm.PackageManager;
-import android.media.AudioManager;
-import android.net.ConnectivityManager;
-import android.net.NetworkInfo;
-import android.os.AsyncTask;
-import android.os.Bundle;
-
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.fragment.app.Fragment;
 
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.database.sqlite.SQLiteDatabase;
 import android.media.MediaPlayer;
-import android.net.Uri;
-import android.os.Handler;
-import android.os.Looper;
+import android.net.ConnectivityManager;
+import android.net.NetworkInfo;
+import android.os.Bundle;
 import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
-import android.widget.ImageView;
 import android.widget.RelativeLayout;
 import android.widget.TextClock;
 import android.widget.TextView;
 import android.widget.Toast;
-import android.widget.VideoView;
 
-import com.google.android.gms.tasks.OnCompleteListener;
-import com.google.android.gms.tasks.OnFailureListener;
-import com.google.android.gms.tasks.OnSuccessListener;
-import com.google.android.gms.tasks.Task;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.navigation.NavigationBarView;
-import com.google.firebase.database.DataSnapshot;
-import com.google.firebase.database.DatabaseException;
-import com.google.firebase.database.DatabaseReference;
-import com.google.firebase.database.FirebaseDatabase;
 
 import org.json.JSONObject;
 
-import java.io.BufferedReader;
 import java.io.BufferedWriter;
-import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
-import java.net.HttpURLConnection;
-import java.net.URL;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.Locale;
@@ -77,36 +53,29 @@ public class MainActivity extends AppCompatActivity {
     RelativeLayout weatherLayout;
     TextView tvCityName, tvForecast, tvCurrentTemperature, tvUpdatedAt;
 
-    String response = "";
-
     BottomNavigationView bottomNavigationView;
     HomeFragment homeFragment = new HomeFragment();
     FoodSelectionFragment foodSelectionFragment = new FoodSelectionFragment();
     CustomMealsFragment customMealsFragment = new CustomMealsFragment();
     StatisticsFragment statisticsFragment = new StatisticsFragment();
 
-    private VideoView videoView;
-    private ImageView bgImageView;
+    private BackgroundVideoController bgVideo;
     private MediaPlayer mediaPlayer;
-    private boolean videoSuspended = false;
-    private int loadedVideoRes = 0;
 
     FileAndDatabaseHelper fADHelper = new FileAndDatabaseHelper(MainActivity.this);
     DailyMenu todayMenu;
-    Song activeSong;  // In this activity he get a initial value at "createTheFirstIntent".
+    Song activeSong;
 
-    FileOutputStream fos;
-    OutputStreamWriter osw;
-    BufferedWriter bw;
     String currentDate;
     int currentHour;
-
-    SQLiteDatabase sqdb;
-    DBHelper my_db;
 
     private static boolean isInActivity = true;
 
     Intent me;
+
+    public static boolean isActivityActive() {
+        return isInActivity;
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -143,8 +112,11 @@ public class MainActivity extends AppCompatActivity {
 
         textClock = (TextClock) findViewById(R.id.mainActivityTextClock);
 
-        videoView = (VideoView) findViewById(R.id.mainActivityVideoView);
-        bgImageView = (ImageView) findViewById(R.id.mainActivityBackgroundImage);
+        bgVideo = new BackgroundVideoController(
+                this,
+                findViewById(R.id.mainActivityVideoView),
+                findViewById(R.id.mainActivityBackgroundImage)
+        );
 
         weatherLayout = (RelativeLayout) findViewById(R.id.weatherLayout);
         tvCityName = (TextView) findViewById(R.id.tvCityName);
@@ -202,7 +174,7 @@ public class MainActivity extends AppCompatActivity {
         FileAndDatabaseHelper fileAndDatabaseHelper = new FileAndDatabaseHelper(this, me);
         activeSong = fileAndDatabaseHelper.implementSettingsData();
 
-        androidx.fragment.app.Fragment currentFragment = getSupportFragmentManager().findFragmentById(R.id.mainActivityFrameLayout);
+        Fragment currentFragment = getSupportFragmentManager().findFragmentById(R.id.mainActivityFrameLayout);
         boolean onHomeTab = (savedInstanceState == null) || (currentFragment instanceof HomeFragment);
         if (onHomeTab) {
             if (fileAndDatabaseHelper.getShowDigitalClockStatus())
@@ -286,15 +258,13 @@ public class MainActivity extends AppCompatActivity {
             if(!fADHelper.getShowDigitalClockStatus()){
                 if(fADHelper.hasWeatherConditions()){
                     if(fADHelper.isNeedToUpdateWeather() && isInternetConnectionAvailable){
-                        WeatherTask weatherTask = new WeatherTask();
-                        weatherTask.execute();
+                        new WeatherTask(this, fADHelper, isInternetConnectionAvailable).execute();
                     }
                     else
                         setAvailableWeatherInfo();
                 }
                 else{
-                    WeatherTask weatherTask = new WeatherTask();
-                    weatherTask.execute();
+                    new WeatherTask(this, fADHelper, isInternetConnectionAvailable).execute();
                 }
             }
         }
@@ -347,34 +317,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public void initiateVideoPlayer() {
-        bgImageView.setImageResource(getTimeOfDayBackgroundRes());
-        bgImageView.setVisibility(View.VISIBLE);
-
-        videoView.setAudioFocusRequest(AudioManager.AUDIOFOCUS_NONE);
-        videoView.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
-            @Override
-            public void onPrepared(MediaPlayer mp) {
-                mp.setLooping(true);
-                mp.setVolume(0f, 0f);
-                mp.setVideoScalingMode(MediaPlayer.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING);
-                mp.setOnInfoListener((player, what, extra) -> {
-                    if (what == MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START && bgImageView != null) {
-                        bgImageView.setVisibility(View.GONE);
-                    }
-                    return false;
-                });
-            }
-        });
-        videoView.setOnErrorListener((mp, what, extra) -> {
-            if (bgImageView != null)
-                bgImageView.setVisibility(View.VISIBLE);
-            return true;
-        });
-
-        if (me.getBooleanExtra("useVideos", true)) {
-            loadedVideoRes = getTimeOfDayVideoRes();
-            videoView.setVideoURI(Uri.parse("android.resource://" + getPackageName() + "/" + loadedVideoRes));
-        }
+        bgVideo.init(me.getBooleanExtra("useVideos", true), getTimeOfDayBackgroundRes(), getTimeOfDayVideoRes());
     }
 
     public void initiateMediaPlayer() {
@@ -400,15 +343,13 @@ public class MainActivity extends AppCompatActivity {
                     if(!fADHelper.getShowDigitalClockStatus()){
                         if(fADHelper.hasWeatherConditions()){
                             if(fADHelper.isNeedToUpdateWeather()){
-                                WeatherTask weatherTask = new WeatherTask();
-                                weatherTask.execute();
+                                new WeatherTask(MainActivity.this, fADHelper, true).execute();
                             }
                             else
                                 setAvailableWeatherInfo();
                         }
                         else{
-                            WeatherTask weatherTask = new WeatherTask();
-                            weatherTask.execute();
+                            new WeatherTask(MainActivity.this, fADHelper, true).execute();
                         }
                     }
 
@@ -423,29 +364,7 @@ public class MainActivity extends AppCompatActivity {
     protected void onPostResume() {
         super.onPostResume();
         isInActivity = true;
-
-        bgImageView.setImageResource(getTimeOfDayBackgroundRes());
-        if (!me.getBooleanExtra("useVideos", true)) {
-            videoView.stopPlayback();
-            videoView.setVisibility(View.GONE);
-            bgImageView.setVisibility(View.VISIBLE);
-            loadedVideoRes = 0;
-            videoSuspended = false;
-        } else {
-            videoView.setVisibility(View.VISIBLE);
-            int targetVideoRes = getTimeOfDayVideoRes();
-            if (loadedVideoRes != targetVideoRes) {
-                bgImageView.setVisibility(View.VISIBLE);
-                loadedVideoRes = targetVideoRes;
-                videoView.setVideoURI(Uri.parse("android.resource://" + getPackageName() + "/" + loadedVideoRes));
-                videoSuspended = false;
-            } else if (videoSuspended) {
-                videoView.resume();
-                videoSuspended = false;
-            }
-            if (!videoView.isPlaying())
-                videoView.start();
-        }
+        bgVideo.onPostResume(me.getBooleanExtra("useVideos", true), getTimeOfDayBackgroundRes(), getTimeOfDayVideoRes());
     }
 
     @Override
@@ -476,12 +395,7 @@ public class MainActivity extends AppCompatActivity {
             e.getStackTrace();
         }
 
-        if (videoView != null && me.getBooleanExtra("useVideos", true)) {
-            videoView.suspend();
-            videoSuspended = true;
-            if (bgImageView != null)
-                bgImageView.setVisibility(View.VISIBLE);
-        }
+        bgVideo.onPause(me.getBooleanExtra("useVideos", true));
         if (mediaPlayer != null && mediaPlayer.isPlaying())
             mediaPlayer.pause();
 
@@ -491,8 +405,7 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
-        if (videoView != null)
-            videoView.stopPlayback();
+        bgVideo.onDestroy();
         if (mediaPlayer != null) {
             if (mediaPlayer.isPlaying())
                 mediaPlayer.stop();
@@ -535,28 +448,17 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public void firstInitiateCustomMealsNamesFile() {
-        try {
-            fos = openFileOutput("customMealsNames", Context.MODE_PRIVATE);
-            osw = new OutputStreamWriter(fos);
-            bw = new BufferedWriter(osw);
-
-            bw.write("Custom meals names: " + "\n");
-
-            bw.close();
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
+        writeInitialFile("customMealsNames", "Custom meals names: \n");
     }
 
     public void firstInitiateDailyMenusFile() {
-        try {
-            fos = openFileOutput("dailyMenusFile", Context.MODE_PRIVATE);
-            osw = new OutputStreamWriter(fos);
-            bw = new BufferedWriter(osw);
+        writeInitialFile("dailyMenusFile", "Daily menus: \n");
+    }
 
-            bw.write("Daily menus: " + "\n");
-
-            bw.close();
+    private void writeInitialFile(String fileName, String header) {
+        try (BufferedWriter writer = new BufferedWriter(
+                new OutputStreamWriter(openFileOutput(fileName, Context.MODE_PRIVATE)))) {
+            writer.write(header);
         } catch (IOException e) {
             e.printStackTrace();
         }
@@ -564,284 +466,66 @@ public class MainActivity extends AppCompatActivity {
 
     public void firstInitiatePrimaryUser() {
         SharedPreferences sharedPreferences = getSharedPreferences("primary_user", Context.MODE_PRIVATE);
-        sharedPreferences.edit().putString("Username: ", "").apply();
-        sharedPreferences.edit().putString("Password: ", "").apply();
-        sharedPreferences.edit().putString("Email: ", "").apply();
-        sharedPreferences.edit().putString("StartingWeight: ", "").apply();
-        sharedPreferences.edit().putString("Weight: ", "").apply();
-        sharedPreferences.edit().putString("FromDate: ", "").apply();
-        sharedPreferences.edit().putString("UntilDate: ", "").apply();
-        sharedPreferences.edit().putString("TargetCalories: ", "").apply();
-        sharedPreferences.edit().putString("TargetProteins: ", "").apply();
-        sharedPreferences.edit().putString("TargetFats: ", "").apply();
-        sharedPreferences.edit().putString("Goal: ", "").apply();
-        sharedPreferences.edit().putString("ProfilePictureId: ", "").apply();
-        sharedPreferences.edit().putString("DailyMenus: ", "").apply();
+        sharedPreferences.edit()
+                .putString("Username: ", "")
+                .putString("Password: ", "")
+                .putString("Email: ", "")
+                .putString("StartingWeight: ", "")
+                .putString("Weight: ", "")
+                .putString("FromDate: ", "")
+                .putString("UntilDate: ", "")
+                .putString("TargetCalories: ", "")
+                .putString("TargetProteins: ", "")
+                .putString("TargetFats: ", "")
+                .putString("Goal: ", "")
+                .putString("ProfilePictureId: ", "")
+                .putString("DailyMenus: ", "")
+                .apply();
     }
 
     public void firstInitiateWeather(){
         SharedPreferences sharedPreferences = getSharedPreferences("weather", Context.MODE_PRIVATE);
-
-        sharedPreferences.edit().putString("CityName: ", "").apply();
-        sharedPreferences.edit().putString("Forecast: ", "").apply();
-        sharedPreferences.edit().putString("Temperature: ", "").apply();
-        sharedPreferences.edit().putString("UpdatedAt: ", "").apply();
-        sharedPreferences.edit().putString("DateOfUpdate: ", "").apply();
+        sharedPreferences.edit()
+                .putString("CityName: ", "")
+                .putString("Forecast: ", "")
+                .putString("Temperature: ", "")
+                .putString("UpdatedAt: ", "")
+                .putString("DateOfUpdate: ", "")
+                .apply();
     }
 
     public void firstInitiateIngredientsDatabase() {
-        my_db = new DBHelper(this);
-        sqdb = my_db.getWritableDatabase();
-        sqdb.close();
+        DBHelper dbHelper = new DBHelper(this);
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        db.close();
     }
 
-    public static class UploadInfoTask extends AsyncTask<Void, Void, Void> {
-        FirebaseDatabase usersDb;
-        DatabaseReference userReference;
-        Context context;
-        boolean isAlreadyRunning = false;
-        DailyMenu todayMenu;
+    public void updateWeatherInfo(String weatherJson){
+        if (weatherJson == null || weatherJson.isEmpty())
+            return;
 
-        public UploadInfoTask(Context context) {
-            this.context = context;
-        }
+        try {
+            JSONObject jsonObj = new JSONObject(weatherJson);
+            JSONObject main = jsonObj.getJSONObject("main");
+            JSONObject weather = jsonObj.getJSONArray("weather").getJSONObject(0);
+            JSONObject sys = jsonObj.getJSONObject("sys");
 
-        @Override
-        protected Void doInBackground(Void... voids) {  // "..." - means that every amount of parameters will do.
-            try {
-                User user = User.getCurrentUser();
-                if (!isAlreadyRunning && todayMenu != null && todayMenu.isNeedToBeSaved() && user != null) {
-                    user.downloadUserDailyMenusFromTemporaryFile(context);
-                    User.setCurrentUser(user);
+            String cityName = sys.getString("country") + ", " + jsonObj.getString("name");
+            String temperature = main.getString("temp") + "°C";
+            String forecast = weather.getString("description");
 
-                    startUpdateDailyMenusPreparations(0);
-                }
-            } catch (DatabaseException e) {
-                new Handler(Looper.getMainLooper()).post(() ->
-                        Toast.makeText(context, "Failed to save info.", Toast.LENGTH_SHORT).show());
-                isAlreadyRunning = false;
-                e.printStackTrace();
-            }
-            return null;
-        }
+            long updatedAt = jsonObj.getLong("dt");
+            String updatedAtText = "Last Updated at: " + new SimpleDateFormat("HH:mm", Locale.ENGLISH).format(new Date(updatedAt * 1000));
 
-        @Override
-        protected void onPreExecute() {
-            todayMenu = DailyMenu.getTodayMenu();
-            super.onPreExecute();
-        }
+            LocalDateTime currentTime = LocalDateTime.now(ZoneId.of("Asia/Jerusalem"));
+            fADHelper.updateWeatherConditions(cityName, forecast, temperature, updatedAtText, currentTime.toString());
 
-        public void startUpdateDailyMenusPreparations(int counter) {
-            User user = User.getCurrentUser();
-            if(user == null)
-                return;
-
-            isAlreadyRunning = true;
-
-            usersDb = FirebaseDatabase.getInstance();
-            userReference = usersDb.getReference("users");
-
-            userReference.child(user.getUsername()).get().addOnCompleteListener(new OnCompleteListener<DataSnapshot>() {
-                @Override
-                public void onComplete(@NonNull Task<DataSnapshot> task) {
-                    if (task.isSuccessful()) {
-                        if (task.getResult().exists() && isInActivity && todayMenu != null) {
-                            DataSnapshot dataSnapshot = task.getResult();
-                            if(!user.getPassword().equals(dataSnapshot.child("password").getValue())){
-                                Toast.makeText(context, "Password has changed from another device.", Toast.LENGTH_SHORT).show();
-
-                                FileAndDatabaseHelper fileAndDatabaseHelper = new FileAndDatabaseHelper(context);
-                                if(fileAndDatabaseHelper.getPrimaryUsername().equals(user.getUsername()))
-                                    fileAndDatabaseHelper.removePrimaryUser();
-
-                                Intent intent = new Intent(context, LoginAndRegister.class);
-                                DailyMenu.restartDailyMenusFile(context);
-                                DailyMenu.setTodayMenu(null);
-                                User.setCurrentUser(null);
-                                context.startActivity(intent);
-                            }
-                            else{
-                                String[] fbDailyMenus = String.valueOf(dataSnapshot.child("userDailyMenus").getValue()).split(" {7}");
-
-                                ArrayList<String> dailyMenus = new ArrayList<String>();
-                                for (String dailyMenu : fbDailyMenus) {
-                                    if (dailyMenu.contains(" { ") && dailyMenu.contains(" }"))
-                                        dailyMenus.add(dailyMenu);
-                                }
-
-                                int firebaseTodayMenuIndex = 0;
-                                boolean found = false;
-                                for (int i = 0; i < dailyMenus.size() && !found; i++) {
-                                    DailyMenu tmp = DailyMenu.generateDailyMenuObjectFromFile(dailyMenus.get(i));
-                                    if (tmp.getDate().equals(todayMenu.getDate())) {
-                                        firebaseTodayMenuIndex = i;
-                                        found = true;
-                                    }
-                                }
-
-                                String info = DailyMenu.getTodayMenu().generateDailyMenuDescriptionForFiles();
-                                if (found)
-                                    dailyMenus.remove(firebaseTodayMenuIndex);
-                                dailyMenus.add(info);
-
-                                StringBuilder userDailyMenus = new StringBuilder();
-                                for (String dailyMenu : dailyMenus)
-                                    userDailyMenus.append(dailyMenu);
-
-                                updateDailyMenusInFirebase(userDailyMenus.toString(), 0);
-                            }
-                        }
-                        else
-                            isAlreadyRunning = false;
-                    }
-                    else {
-                        if (counter < 2)
-                            startUpdateDailyMenusPreparations(counter + 1);
-                        else
-                            isAlreadyRunning = false;
-                    }
-                }
-            });
-        }
-
-        public void updateDailyMenusInFirebase(String userDailyMenus, int counter) {
-            User currentUser = User.getCurrentUser();
-            if (currentUser == null) {
-                isAlreadyRunning = false;
-                return;
-            }
-            String username = currentUser.getUsername();
-
-            userReference.child(username).child("userDailyMenus").setValue(userDailyMenus)
-                    .addOnSuccessListener(new OnSuccessListener<Void>() {
-                        @Override
-                        public void onSuccess(Void unused) {
-                            if(isInActivity && User.getCurrentUser() != null && todayMenu != null) {
-                                FileAndDatabaseHelper fileAndDatabaseHelper = new FileAndDatabaseHelper(context);
-                                if(fileAndDatabaseHelper.hasPrimaryUser()) {
-                                    if (fileAndDatabaseHelper.getPrimaryUsername().equals(username))
-                                        fileAndDatabaseHelper.updatePrimaryUserDailyMenus(userDailyMenus);
-                                }
-
-                                todayMenu.setIsNeedToBeSaved(false);
-                            }
-                            isAlreadyRunning = false;
-                        }
-                    })
-                    .addOnFailureListener(new OnFailureListener() {
-                        @Override
-                        public void onFailure(@NonNull Exception e) {
-                            if (counter < 2)
-                                updateDailyMenusInFirebase(userDailyMenus, counter + 1);
-                            else
-                                isAlreadyRunning = false;
-                        }
-                    });
-        }
-    }
-
-    public class WeatherTask extends AsyncTask<Void, Void, Void>{
-        String weatherAPI = "7fd9239e91743947217f48e81e11c139";
-        String cityName = "";
-
-        public WeatherTask(){
-            int length = fADHelper.getCityName().split(", ").length;  // There, might be some ", " inside the country name
-            cityName = fADHelper.getCityName().split(", ")[length - 1];
-        }
-
-        @Override
-        protected Void doInBackground(Void... voids) {
-            try {
-                if(!fADHelper.getShowDigitalClockStatus() && fADHelper.hasWeatherConditions()){  // Set info inorder to avoid blank while loading...
-                    Handler handler = new Handler(Looper.getMainLooper());
-                    handler.post(new Runnable() {
-                        @Override
-                        public void run() {
-                            if(isInActivity)
-                                setAvailableWeatherInfo();
-                        }
-                    });
-                }
-
-                if(isInternetConnectionAvailable && !fADHelper.getShowDigitalClockStatus() && !cityName.equals(""))
-                    getWeatherData();
-            }
-            catch (IOException e) {
-                e.printStackTrace();
-            }
-
-            return null;
-        }
-
-        private String getApiUrl() {
-            String encodedCity = URLEncoder.encode(cityName, StandardCharsets.UTF_8);
-            return "https://api.openweathermap.org/data/2.5/weather?q=" + encodedCity + "&units=metric&appid=" + weatherAPI;
-        }
-
-        public void getWeatherData() throws IOException {
-            String url = this.getApiUrl();
-
-            URL obj = new URL(url);
-            HttpURLConnection con = (HttpURLConnection) obj.openConnection();
-
-            con.setRequestMethod("GET");
-
-            int responseCode = con.getResponseCode();
-            if (responseCode != 200) {
-                return;
-            }
-
-            BufferedReader in = new BufferedReader(new InputStreamReader(con.getInputStream()));
-            String inputLine;
-            StringBuilder responseFromApi = new StringBuilder();
-
-            while ((inputLine = in.readLine()) != null) {
-                responseFromApi.append(inputLine);
-            }
-            in.close();
-
-            response = responseFromApi.toString();
-
-            Handler handler = new Handler(Looper.getMainLooper());
-            handler.post(new Runnable() {
-                @Override
-                public void run() {
-                    if(isInActivity)
-                        updateWeatherInfo();
-                }
-            });
-        }
-    }
-
-    public void updateWeatherInfo(){
-        if(!response.isEmpty()){
-            try {
-                JSONObject jsonObj = new JSONObject(response);
-                JSONObject main = jsonObj.getJSONObject("main");
-                JSONObject weather = jsonObj.getJSONArray("weather").getJSONObject(0);
-                JSONObject sys = jsonObj.getJSONObject("sys");
-
-                // CALL VALUE IN API :
-                String cityName = sys.getString("country") + ", " + jsonObj.getString("name");
-                String temperature = main.getString("temp") + "°C";
-                String forecast = weather.getString("description");
-
-                long updatedAt = jsonObj.getLong("dt");
-                String updatedAtText = "Last Updated at: " + new SimpleDateFormat("HH:mm", Locale.ENGLISH).format(new Date(updatedAt * 1000));
-
-                LocalDateTime currentTime = LocalDateTime.now(ZoneId.of("Asia/Jerusalem"));
-                fADHelper.updateWeatherConditions(cityName, forecast, temperature, updatedAtText, currentTime.toString());
-
-                // SET ALL VALUES IN TextViews :
-                tvCityName.setText(cityName);
-                tvCurrentTemperature.setText(temperature);
-                tvUpdatedAt.setText(updatedAtText);
-                tvForecast.setText(forecast);
-
-            }
-            catch (Exception e){
-                e.printStackTrace();
-            }
+            tvCityName.setText(cityName);
+            tvCurrentTemperature.setText(temperature);
+            tvUpdatedAt.setText(updatedAtText);
+            tvForecast.setText(forecast);
+        } catch (Exception e){
+            e.printStackTrace();
         }
     }
 }

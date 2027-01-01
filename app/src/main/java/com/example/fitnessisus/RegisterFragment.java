@@ -1,28 +1,20 @@
 package com.example.fitnessisus;
 
-import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.util.Patterns;
-import android.view.inputmethod.InputMethodManager;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
-import android.widget.ImageButton;
 import android.widget.LinearLayout;
-import android.widget.RadioGroup;
-import android.widget.Spinner;
-import android.widget.TextView;
 import android.widget.Toast;
 
 import com.google.android.gms.tasks.OnCompleteListener;
@@ -43,8 +35,7 @@ public class RegisterFragment extends Fragment implements View.OnClickListener {
 
     FileAndDatabaseHelper fileAndDatabaseHelper;
 
-    Plan currentGeneratedPlan, maintainWeightPlan, loseWeightPlan, gainWeightPlan;
-    int currentPlanIndex = 1, maxPlansAmount = 3;
+    Plan currentGeneratedPlan;
     String chosenGoal = "Custom";
 
     ArrayList<String> usernamesList = new ArrayList<String>();
@@ -53,8 +44,7 @@ public class RegisterFragment extends Fragment implements View.OnClickListener {
     FirebaseDatabase usersDb;
     DatabaseReference databaseReference;
 
-    String emailPattern = "[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}";
-    String pattern = "^[a-zA-Z0-9 ]+$"; // Only allows letters and numbers
+    String pattern = "^[a-zA-Z0-9 ]+$";
 
     Intent me;
 
@@ -199,80 +189,46 @@ public class RegisterFragment extends Fragment implements View.OnClickListener {
             }
         }
 
-        if(passTests){
-            if(etGetStartingWeight.getText().toString().replaceAll(" ", "").equals("") || etGetStartingWeight.getText().toString().equals(".")) {
+        if (passTests) {
+            String weightText = etGetStartingWeight.getText().toString().trim();
+            if (weightText.isEmpty() || weightText.equals(".")) {
                 Toast.makeText(getActivity(), "One or more of the fields is empty.", Toast.LENGTH_SHORT).show();
                 passTests = false;
-            }
-            else{
-                if(!(0 < Double.parseDouble(etGetStartingWeight.getText().toString()) && Double.parseDouble(etGetStartingWeight.getText().toString()) < 500)){
+            } else {
+                double weight = FormatUtils.parseDouble(weightText, -1);
+                if (weight <= 0 || weight >= 500) {
                     Toast.makeText(getActivity(), "Starting weight should be between 0 to 500 kg.", Toast.LENGTH_SHORT).show();
                     passTests = false;
                 }
             }
         }
 
-        if(passTests){
-            if(etGetTargetCalories.getText().toString().replaceAll(" ", "").equals("") || etGetTargetCalories.getText().toString().equals(".")){
-                Toast.makeText(getActivity(), "One or more of the fields is empty.", Toast.LENGTH_SHORT).show();
-                passTests = false;
-            }
-            else{
-                if(etGetTargetCalories.getText().toString().contains(".")) {
-                    if (!(etGetTargetCalories.getText().toString().split("\\.")[1].length() <= 3)) {
-                        Toast.makeText(getActivity(), "Target calories shouldn't be that specific.", Toast.LENGTH_SHORT).show();
-                        passTests = false;
-                    }
-                }
-
-                if(!(0 < Double.parseDouble(etGetTargetCalories.getText().toString()) && Double.parseDouble(etGetTargetCalories.getText().toString()) < 5000) && passTests){
-                    Toast.makeText(getActivity(), "Target calories should be between 0 to 5000.", Toast.LENGTH_SHORT).show();
-                    passTests = false;
-                }
-            }
-        }
-
-        if(passTests){
-            if(etGetTargetProteins.getText().toString().replaceAll(" ", "").equals("") || etGetTargetProteins.getText().toString().equals(".")){
-                Toast.makeText(getActivity(), "One or more of the fields is empty.", Toast.LENGTH_SHORT).show();
-                passTests = false;
-            }
-            else{
-                if(etGetTargetProteins.getText().toString().contains(".")) {
-                    if (!(etGetTargetProteins.getText().toString().split("\\.")[1].length() <= 3)) {
-                        Toast.makeText(getActivity(), "Target proteins shouldn't be that specific.", Toast.LENGTH_SHORT).show();
-                        passTests = false;
-                    }
-                }
-
-                if(!(0 < Double.parseDouble(etGetTargetProteins.getText().toString()) && Double.parseDouble(etGetTargetProteins.getText().toString()) < 1000) && passTests){
-                    Toast.makeText(getActivity(), "Target proteins should be between 0 to 1000.", Toast.LENGTH_SHORT).show();
-                    passTests = false;
-                }
-            }
-        }
-
-        if(passTests){
-            if(etGetTargetFats.getText().toString().replaceAll(" ", "").equals("") || etGetTargetFats.getText().toString().equals(".")){
-                Toast.makeText(getActivity(), "One or more of the fields is empty.", Toast.LENGTH_SHORT).show();
-                passTests = false;
-            }
-            else{
-                if(etGetTargetFats.getText().toString().contains(".")) {
-                    if (!(etGetTargetFats.getText().toString().split("\\.")[1].length() <= 3)) {
-                        Toast.makeText(getActivity(), "Target fats shouldn't be that specific.", Toast.LENGTH_SHORT).show();
-                        passTests = false;
-                    }
-                }
-
-                if(!(0 < Double.parseDouble(etGetTargetFats.getText().toString()) && Double.parseDouble(etGetTargetFats.getText().toString()) < 1000) && passTests){
-                    Toast.makeText(getActivity(), "Target fats should be between 0 to 1000.", Toast.LENGTH_SHORT).show();
-                    passTests = false;
-                }
-            }
-        }
+        if (passTests)
+            passTests = validateTargetValue(etGetTargetCalories.getText().toString().trim(), 5000, "Target calories");
+        if (passTests)
+            passTests = validateTargetValue(etGetTargetProteins.getText().toString().trim(), 1000, "Target proteins");
+        if (passTests)
+            passTests = validateTargetValue(etGetTargetFats.getText().toString().trim(), 1000, "Target fats");
 
         return passTests;
+    }
+
+    private boolean validateTargetValue(String raw, double maxExclusive, String label) {
+        if (raw.isEmpty() || raw.equals(".")) {
+            Toast.makeText(getActivity(), "One or more of the fields is empty.", Toast.LENGTH_SHORT).show();
+            return false;
+        }
+        String[] parts = raw.split("\\.");
+        if (parts.length > 1 && parts[1].length() > 3) {
+            Toast.makeText(getActivity(), label + " shouldn't be that specific.", Toast.LENGTH_SHORT).show();
+            return false;
+        }
+        double value = FormatUtils.parseDouble(raw, -1);
+        if (value <= 0 || value >= maxExclusive) {
+            Toast.makeText(getActivity(), label + " should be between 0 to " + (int) maxExclusive + ".", Toast.LENGTH_SHORT).show();
+            return false;
+        }
+        return true;
     }
 
     public boolean isUserAlreadyExistsInFirebase(String username){
@@ -303,208 +259,14 @@ public class RegisterFragment extends Fragment implements View.OnClickListener {
     }
 
     public void generatePlanAlertDialog(){
-        AlertDialog ad;
-        AlertDialog.Builder adb;
-        adb = new AlertDialog.Builder(getActivity());
-
-        View customAlertDialog = LayoutInflater.from(getActivity()).inflate(R.layout.alert_dialog_generate_plan, null);
-
-        LinearLayout generatePlansLinearLayout = (LinearLayout) customAlertDialog.findViewById(R.id.generatePlansLinearLayout);
-        EditText etGetAge = (EditText) customAlertDialog.findViewById(R.id.etGetAge);
-        EditText etGetHeight = (EditText) customAlertDialog.findViewById(R.id.etGetHeight);
-        EditText etGetWeight = (EditText) customAlertDialog.findViewById(R.id.etGetWeight);
-        String startingWeight = etGetStartingWeight.getText().toString().trim();
-        if (!startingWeight.isEmpty())
-            etGetWeight.setText(startingWeight);
-        Spinner sHowActiveAreYou = (Spinner) customAlertDialog.findViewById(R.id.sHowActiveAreYou);
-        RadioGroup rgChooseGender = (RadioGroup) customAlertDialog.findViewById(R.id.rgChooseGender);
-        Button btGeneratePlans = (Button) customAlertDialog.findViewById(R.id.btGeneratePlans);
-
-        ArrayAdapter<String> alertDialogAdapter = new ArrayAdapter<String>(getActivity(), android.R.layout.simple_spinner_dropdown_item, Plan.activeLevelOptions);
-        sHowActiveAreYou.setAdapter(alertDialogAdapter);
-
-        LinearLayout showPlansLinearLayout = (LinearLayout) customAlertDialog.findViewById(R.id.showPlansLinearLayout);
-        TextView tvPlanName = (TextView) customAlertDialog.findViewById(R.id.tvPlanName);
-        TextView tvPlanCalories = (TextView) customAlertDialog.findViewById(R.id.tvPlanCalories);
-        TextView tvPlanProteins = (TextView) customAlertDialog.findViewById(R.id.tvPlanProteins);
-        TextView tvPlanFats = (TextView) customAlertDialog.findViewById(R.id.tvPlanFats);
-        ImageButton ibtPreviousPlan = (ImageButton) customAlertDialog.findViewById(R.id.ibtPreviousPlan);
-        TextView tvPlanNumberOutOf = (TextView) customAlertDialog.findViewById(R.id.tvPlanNumberOutOf);
-        ImageButton ibtNextPlan = (ImageButton) customAlertDialog.findViewById(R.id.ibtNextPlan);
-        Button btChoosePlan = (Button) customAlertDialog.findViewById(R.id.btChoosePlan);
-        Button btCancelPlan = (Button) customAlertDialog.findViewById(R.id.btCancelPlan);
-
-        adb.setView(customAlertDialog);
-        ad = adb.create();
-
-        btGeneratePlans.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                String testWeight = etGetWeight.getText().toString();
-                String testHeight = etGetHeight.getText().toString();
-                String testAge = etGetAge.getText().toString();
-                String activeLevel = sHowActiveAreYou.getSelectedItem().toString();
-
-                if(passAlertDialogInfoTests(testWeight, testHeight, testAge, activeLevel)) {
-                    double weight = Double.parseDouble(testWeight);
-                    double height = Double.parseDouble(testHeight);
-                    int age = Integer.parseInt(testAge);
-
-                    String gender;
-                    if(rgChooseGender.getCheckedRadioButtonId() == R.id.rbChooseMale)
-                        gender = "Male";
-                    else
-                        gender = "Female";
-
-                    loseWeightPlan = new Plan("Lose weight", gender, weight, height, age, activeLevel);
-                    maintainWeightPlan = new Plan("Maintain weight", gender, weight, height, age, activeLevel);
-                    gainWeightPlan = new Plan("Gain weight", gender, weight, height, age, activeLevel);
-
-                    generatePlansLinearLayout.setVisibility(View.GONE);
-                    showPlansLinearLayout.setVisibility(View.VISIBLE);
-
-                    InputMethodManager imm = (InputMethodManager) requireContext().getSystemService(Context.INPUT_METHOD_SERVICE);
-                    if (imm != null)
-                        imm.hideSoftInputFromWindow(v.getWindowToken(), 0);
-
-                    tvPlanName.setText("Plan: Lose weight");
-                    tvPlanCalories.setText("Calories: " + Math.round(loseWeightPlan.getTargetCalories()) + " kcal");
-                    tvPlanProteins.setText("Protein: " + Math.round(loseWeightPlan.getTargetProteins()) + " g");
-                    tvPlanFats.setText("Fats: " + Math.round(loseWeightPlan.getTargetFats()) + " g");
-
-                    tvPlanNumberOutOf.setText("Plan 1 of " + maxPlansAmount);
-                    ibtPreviousPlan.setVisibility(View.INVISIBLE);
-                    ibtNextPlan.setVisibility(View.VISIBLE);
-
-                    currentPlanIndex = 1;
-                    currentGeneratedPlan = loseWeightPlan;
-                }
-            }
+        String initialWeight = etGetStartingWeight.getText().toString().trim();
+        PlanGeneratorDialog.show(requireContext(), initialWeight, selected -> {
+            currentGeneratedPlan = selected;
+            chosenGoal = selected.getGoal();
+            etGetTargetCalories.setText(String.valueOf(Math.round(selected.getTargetCalories())));
+            etGetTargetProteins.setText(String.valueOf(Math.round(selected.getTargetProteins())));
+            etGetTargetFats.setText(String.valueOf(Math.round(selected.getTargetFats())));
         });
-
-        ibtPreviousPlan.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if(0 < currentPlanIndex && currentPlanIndex <= maxPlansAmount){
-                    currentPlanIndex--;
-
-                    if(currentPlanIndex == 1)
-                        currentGeneratedPlan = loseWeightPlan;
-                    if(currentPlanIndex == 2)
-                        currentGeneratedPlan = maintainWeightPlan;
-                    if(currentPlanIndex == 3)
-                        currentGeneratedPlan = gainWeightPlan;
-
-                    tvPlanName.setText("Plan: " + currentGeneratedPlan.getGoal());
-                    tvPlanCalories.setText("Calories: " + Math.round(currentGeneratedPlan.getTargetCalories()) + " kcal");
-                    tvPlanProteins.setText("Protein: " + Math.round(currentGeneratedPlan.getTargetProteins()) + " g");
-                    tvPlanFats.setText("Fats: " + Math.round(currentGeneratedPlan.getTargetFats()) + " g");
-
-                    tvPlanNumberOutOf.setText("Plan " + currentPlanIndex + " of " + maxPlansAmount);
-
-                    ibtNextPlan.setVisibility(View.VISIBLE);
-                    if(currentPlanIndex == 1)
-                        ibtPreviousPlan.setVisibility(View.INVISIBLE);
-                }
-            }
-        });
-
-        ibtNextPlan.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if(0 <= currentPlanIndex && currentPlanIndex < maxPlansAmount) {
-                    currentPlanIndex++;
-
-                    if(currentPlanIndex == 1)
-                        currentGeneratedPlan = loseWeightPlan;
-                    if(currentPlanIndex == 2)
-                        currentGeneratedPlan = maintainWeightPlan;
-                    if(currentPlanIndex == 3)
-                        currentGeneratedPlan = gainWeightPlan;
-
-                    tvPlanName.setText("Plan: " + currentGeneratedPlan.getGoal());
-                    tvPlanCalories.setText("Calories: " + Math.round(currentGeneratedPlan.getTargetCalories()) + " kcal");
-                    tvPlanProteins.setText("Protein: " + Math.round(currentGeneratedPlan.getTargetProteins()) + " g");
-                    tvPlanFats.setText("Fats: " + Math.round(currentGeneratedPlan.getTargetFats()) + " g");
-
-                    tvPlanNumberOutOf.setText("Plan " + currentPlanIndex + " of " + maxPlansAmount);
-
-                    if(1 < currentPlanIndex)
-                        ibtPreviousPlan.setVisibility(View.VISIBLE);
-                    if(currentPlanIndex == maxPlansAmount)
-                        ibtNextPlan.setVisibility(View.INVISIBLE);
-                }
-            }
-        });
-
-        btChoosePlan.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Toast.makeText(getActivity(), currentGeneratedPlan.getGoal() + " plan selected!", Toast.LENGTH_SHORT).show();
-                etGetTargetCalories.setText(String.valueOf(Math.round(currentGeneratedPlan.getTargetCalories())));
-                etGetTargetProteins.setText(String.valueOf(Math.round(currentGeneratedPlan.getTargetProteins())));
-                etGetTargetFats.setText(String.valueOf(Math.round(currentGeneratedPlan.getTargetFats())));
-                chosenGoal = currentGeneratedPlan.getGoal();
-                ad.cancel();
-            }
-        });
-
-        btCancelPlan.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                ad.cancel();
-            }
-        });
-
-        ad.show();
-    }
-
-    public boolean passAlertDialogInfoTests(String weight, String height, String age, String activeLevel) {
-        boolean passTests = true;
-
-        if(weight.replaceAll(" ", "").equals("") || weight.equals(".")){
-            Toast.makeText(getActivity(), "One or more of the fields is empty.", Toast.LENGTH_SHORT).show();
-            passTests = false;
-        }
-        else{
-            if(!(0 < Double.parseDouble(weight) && Double.parseDouble(weight) < 500)){
-                Toast.makeText(getActivity(), "Starting weight should be between 0 to 500 kg.", Toast.LENGTH_SHORT).show();
-                passTests = false;
-            }
-        }
-
-        if(passTests){
-            if(height.replaceAll(" ", "").equals("") || height.equals(".")){
-                Toast.makeText(getActivity(), "One or more of the fields is empty.", Toast.LENGTH_SHORT).show();
-                passTests = false;
-            }
-            else{
-                if((!(50 < Double.parseDouble(height) && Double.parseDouble(height) < 250))){
-                    Toast.makeText(getActivity(), "Height should be between 50 to 250 cm.", Toast.LENGTH_SHORT).show();
-                    passTests = false;
-                }
-            }
-        }
-
-        if(passTests){
-            if(age.replaceAll(" ", "").equals("")){
-                Toast.makeText(getActivity(), "One or more of the fields is empty.", Toast.LENGTH_SHORT).show();
-                passTests = false;
-            }
-            else{
-                if((!(0 < Integer.parseInt(age) && Integer.parseInt(age) < 120))){
-                    Toast.makeText(getActivity(), "Age should be between 0 to 120 years.", Toast.LENGTH_SHORT).show();
-                    passTests = false;
-                }
-            }
-        }
-
-        if(activeLevel == null && passTests){
-            Toast.makeText(getActivity(), "Choose an active level first.", Toast.LENGTH_SHORT).show();
-            passTests = false;
-        }
-
-        return passTests;
     }
 
     @Override
