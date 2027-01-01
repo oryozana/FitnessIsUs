@@ -28,6 +28,8 @@ import android.widget.Toast;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.navigation.NavigationBarView;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 
 import org.json.JSONObject;
 
@@ -228,20 +230,42 @@ public class MainActivity extends AppCompatActivity {
                 todayMenu = new DailyMenu(currentDate);
             DailyMenu.setTodayMenu(todayMenu);
 
-            if (fileAndDatabaseHelper.checkIfPrimaryUserExist()) {
+            FirebaseUser fbUser = FirebaseAuth.getInstance().getCurrentUser();
+            if (fileAndDatabaseHelper.checkIfPrimaryUserExist() && fbUser != null) {
                 User primary = fileAndDatabaseHelper.getPrimaryUser();
-                Toast.makeText(this, "Welcome back " + primary.getUsername() + "!", Toast.LENGTH_SHORT).show();
-                User.setCurrentUser(primary);
+                if (primary != null && fbUser.getUid().equals(primary.getUid())) {
+                    Toast.makeText(this, "Welcome back " + primary.getUsername() + "!", Toast.LENGTH_SHORT).show();
+                    User.setCurrentUser(primary);
 
-                me.setClass(this, MainActivity.class);
-                startActivity(me);
+                    me.setClass(this, MainActivity.class);
+                    startActivity(me);
+                } else {
+                    FirebaseAuth.getInstance().signOut();
+                    fileAndDatabaseHelper.removePrimaryUser();
+                    me.setClass(this, LoginAndRegister.class);
+                    startActivity(me);
+                }
             }
             else {
+                if (!fileAndDatabaseHelper.checkIfPrimaryUserExist() && fbUser != null)
+                    FirebaseAuth.getInstance().signOut();
                 me.setClass(this, LoginAndRegister.class);
                 startActivity(me);
             }
         }
         else {
+            FirebaseUser fbUser = FirebaseAuth.getInstance().getCurrentUser();
+            if (User.getCurrentUser() == null || fbUser == null) {
+                FirebaseAuth.getInstance().signOut();
+                me.setClass(this, LoginAndRegister.class);
+                startActivity(me);
+                return me;
+            }
+
+            if (isInternetConnectionAvailable) {
+                AuthSessionHelper.verifySession(this, null);
+            }
+
             todayMenu = DailyMenu.getTodayMenu();
             DailyMenu.saveDailyMenuIntoFile(todayMenu, MainActivity.this);
             if (savedInstanceState == null || getSupportFragmentManager().findFragmentById(R.id.mainActivityFrameLayout) == null) {
@@ -467,8 +491,8 @@ public class MainActivity extends AppCompatActivity {
     public void firstInitiatePrimaryUser() {
         SharedPreferences sharedPreferences = getSharedPreferences("primary_user", Context.MODE_PRIVATE);
         sharedPreferences.edit()
+                .putString("Uid: ", "")
                 .putString("Username: ", "")
-                .putString("Password: ", "")
                 .putString("Email: ", "")
                 .putString("StartingWeight: ", "")
                 .putString("Weight: ", "")

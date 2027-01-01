@@ -14,6 +14,7 @@ import android.content.res.Resources;
 import android.media.MediaPlayer;
 import android.net.ConnectivityManager;
 import android.os.Bundle;
+import android.text.InputType;
 import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
@@ -30,11 +31,17 @@ import com.google.android.gms.tasks.OnCompleteListener;
 import com.google.android.gms.tasks.OnFailureListener;
 import com.google.android.gms.tasks.OnSuccessListener;
 import com.google.android.gms.tasks.Task;
+import com.google.firebase.auth.AuthCredential;
+import com.google.firebase.auth.EmailAuthProvider;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 
 
 public class UserInfoScreen extends AppCompatActivity implements View.OnClickListener {
@@ -175,7 +182,7 @@ public class UserInfoScreen extends AppCompatActivity implements View.OnClickLis
         activeSong = fileAndDatabaseHelper.implementSettingsData();
 
         if(fileAndDatabaseHelper.checkIfPrimaryUserExist()) {
-            if(fileAndDatabaseHelper.getPrimaryUsername().equals(user.getUsername())){
+            if(fileAndDatabaseHelper.getPrimaryUserUid().equals(user.getUid())){
                 btRemovePrimaryUser.setVisibility(View.VISIBLE);
                 btSetPrimaryUser.setVisibility(View.GONE);
             }
@@ -247,78 +254,72 @@ public class UserInfoScreen extends AppCompatActivity implements View.OnClickLis
     }
 
     public void updateUserProfilePictureIdInFirebaseAndPrimaryUser(User user){
-        usersDb = FirebaseDatabase.getInstance();
-        databaseReference = usersDb.getReference("users");
-        databaseReference.child(user.getUsername()).child("profilePictureId").setValue(user.getProfilePictureId()).addOnCompleteListener(new OnCompleteListener<Void>() {
-            @Override
-            public void onComplete(@NonNull Task<Void> task) {
-                if(fileAndDatabaseHelper.getPrimaryUsername().equals(user.getUsername()))
-                    fileAndDatabaseHelper.updatePrimaryUserProfilePictureId(user.getProfilePictureId());
+        AuthSessionHelper.verifySession(this, () -> {
+            usersDb = FirebaseDatabase.getInstance();
+            databaseReference = usersDb.getReference("users");
+            databaseReference.child(user.getUid()).child("profilePictureId").setValue(user.getProfilePictureId()).addOnCompleteListener(new OnCompleteListener<Void>() {
+                @Override
+                public void onComplete(@NonNull Task<Void> task) {
+                    if(fileAndDatabaseHelper.getPrimaryUserUid().equals(user.getUid()))
+                        fileAndDatabaseHelper.updatePrimaryUserProfilePictureId(user.getProfilePictureId());
 
-                Toast.makeText(UserInfoScreen.this, "User profile picture successfully changed.", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(UserInfoScreen.this, "User profile picture successfully changed.", Toast.LENGTH_SHORT).show();
 
-                me.setClass(UserInfoScreen.this, UserInfoScreen.class);
-                startActivity(me);
-            }
-        });
+                    me.setClass(UserInfoScreen.this, UserInfoScreen.class);
+                    startActivity(me);
+                }
+            });
+        }, () -> Toast.makeText(UserInfoScreen.this, "No internet connection, can't change picture.", Toast.LENGTH_SHORT).show());
     }
 
     public void changePassword(){
-        boolean passTests = passChangePasswordTests();
+        if (!passChangePasswordTests())
+            return;
 
-        if(passTests){
-            if(internetConnection && User.getCurrentUser() != null){
-                String userPassword = User.getCurrentUser().getPassword();
-
-                if(userPassword.equals(etGetOldPassword.getText().toString())){
-                    User.getCurrentUser().setPassword(etGetNewPassword.getText().toString());
-                    updateUserPasswordInFirebaseAndInPrimaryUser(User.getCurrentUser());
-                }
-                else
-                    Toast.makeText(this, "Wrong password.", Toast.LENGTH_SHORT).show();
-            }
-            else
-                Toast.makeText(this, "No internet connection, can't change password.", Toast.LENGTH_SHORT).show();
+        FirebaseUser fbUser = FirebaseAuth.getInstance().getCurrentUser();
+        if (!internetConnection || User.getCurrentUser() == null || fbUser == null) {
+            Toast.makeText(this, "No internet connection, can't change password.", Toast.LENGTH_SHORT).show();
+            return;
         }
+
+        String oldPassword = etGetOldPassword.getText().toString();
+        String newPassword = etGetNewPassword.getText().toString();
+        AuthCredential credential = EmailAuthProvider.getCredential(user.getEmail(), oldPassword);
+
+        fbUser.reauthenticate(credential).addOnCompleteListener(reauthTask -> {
+            if (!reauthTask.isSuccessful()) {
+                Toast.makeText(UserInfoScreen.this, "Current password is incorrect.", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            fbUser.updatePassword(newPassword).addOnCompleteListener(updateTask -> {
+                if (updateTask.isSuccessful()) {
+                    Toast.makeText(UserInfoScreen.this, "Password successfully changed.", Toast.LENGTH_SHORT).show();
+                    etGetOldPassword.setText("");
+                    etGetNewPassword.setText("");
+                } else {
+                    Toast.makeText(UserInfoScreen.this, "Failed to change password.", Toast.LENGTH_SHORT).show();
+                }
+            });
+        });
     }
 
     public boolean passChangePasswordTests(){
-        boolean passTests = true;
+        String oldPassword = etGetOldPassword.getText().toString();
+        String newPassword = etGetNewPassword.getText().toString();
 
-        if(etGetOldPassword.getText().toString().replaceAll(" ", "").equals("")){
-            Toast.makeText(this, "Enter your old password!", Toast.LENGTH_SHORT).show();
-            passTests = false;
+        if (oldPassword.trim().isEmpty()) {
+            Toast.makeText(this, "Enter your current password.", Toast.LENGTH_SHORT).show();
+            return false;
         }
-
-        if(etGetNewPassword.getText().toString().replaceAll(" ", "").equals("") && passTests){
-            Toast.makeText(this, "Enter new password!", Toast.LENGTH_SHORT).show();
-            passTests = false;
+        if (newPassword.trim().isEmpty()) {
+            Toast.makeText(this, "Enter a new password.", Toast.LENGTH_SHORT).show();
+            return false;
         }
-        else{
-            if(etGetNewPassword.getText().toString().length() < 4 && passTests){
-                Toast.makeText(this, "Password should be at least 4 characters wide!", Toast.LENGTH_SHORT).show();
-                passTests = false;
-            }
+        if (newPassword.length() < 6 || newPassword.length() > 32) {
+            Toast.makeText(this, "Password should be 6 to 32 characters long.", Toast.LENGTH_SHORT).show();
+            return false;
         }
-
-        return passTests;
-    }
-
-    public void updateUserPasswordInFirebaseAndInPrimaryUser(User user){  // No need to check if password changed in this one...
-        usersDb = FirebaseDatabase.getInstance();
-        databaseReference = usersDb.getReference("users");
-        databaseReference.child(user.getUsername()).child("password").setValue(user.getPassword()).addOnCompleteListener(new OnCompleteListener<Void>() {
-            @Override
-            public void onComplete(@NonNull Task<Void> task) {
-                if(User.getCurrentUser() == null)
-                    return;
-
-                Toast.makeText(UserInfoScreen.this, "Password successfully changed.", Toast.LENGTH_SHORT).show();
-                fileAndDatabaseHelper.updatePrimaryUserPassword(etGetNewPassword.getText().toString());
-                etGetOldPassword.setText("");
-                etGetNewPassword.setText("");
-            }
-        });
+        return true;
     }
 
     public void updatePlan(){
@@ -340,7 +341,7 @@ public class UserInfoScreen extends AppCompatActivity implements View.OnClickLis
 
                 Plan oldPlan = user.getCurrentPlan();
                 oldPlan.setUntilDateAsToday();
-                updateUserPlanInFirebaseAndInPrimaryUser(user.getUsername(), oldPlan, tmpPlan);
+                updateUserPlanInFirebaseAndInPrimaryUser(user.getUid(), oldPlan, tmpPlan);
             }
             else
                 Toast.makeText(this, "No internet connection, can't change plan.", Toast.LENGTH_SHORT).show();
@@ -377,65 +378,61 @@ public class UserInfoScreen extends AppCompatActivity implements View.OnClickLis
         return true;
     }
 
-    public void updateUserPlanInFirebaseAndInPrimaryUser(String userName, Plan oldPlan, Plan newPlan) {
-        usersDb = FirebaseDatabase.getInstance();
-        databaseReference = usersDb.getReference("users").child(userName);
+    public void updateUserPlanInFirebaseAndInPrimaryUser(String uid, Plan oldPlan, Plan newPlan) {
+        AuthSessionHelper.verifySession(this, () -> {
+            usersDb = FirebaseDatabase.getInstance();
+            databaseReference = usersDb.getReference("users").child(uid);
 
-        databaseReference.get().addOnSuccessListener(new OnSuccessListener<DataSnapshot>() {
-            @Override
-            public void onSuccess(DataSnapshot dataSnapshot) {
-                if(User.getCurrentUser() == null)
-                    return;
+            databaseReference.get().addOnSuccessListener(new OnSuccessListener<DataSnapshot>() {
+                @Override
+                public void onSuccess(DataSnapshot dataSnapshot) {
+                    if(User.getCurrentUser() == null)
+                        return;
 
-                User user = new User(dataSnapshot);
-                if(!user.getPassword().equals(User.getCurrentUser().getPassword())) {
-                    Toast.makeText(UserInfoScreen.this, "Password has changed from another device.", Toast.LENGTH_SHORT).show();
-                    logoutUser();
-                    return;
-                }
+                    User loadedUser = new User(dataSnapshot);
+                    ArrayList<Plan> previousPlans = loadedUser.receivePreviousPlans();
 
-                ArrayList<Plan> previousPlans = user.receivePreviousPlans();
-
-                if (previousPlans.size() == 0)
-                    previousPlans.add(oldPlan);
-                else {
-                    int length = Math.toIntExact(dataSnapshot.child("previousPlans").getChildrenCount());
-                    Plan oldestPlan = previousPlans.get(length - 1);
-
-                    if (oldestPlan.getFromDate().equals(newPlan.getUntilDate()))
-                        previousPlans.set((length - 1), oldPlan);
-                    else
+                    if (previousPlans.size() == 0)
                         previousPlans.add(oldPlan);
-                }
+                    else {
+                        int length = Math.toIntExact(dataSnapshot.child("previousPlans").getChildrenCount());
+                        Plan oldestPlan = previousPlans.get(length - 1);
 
-                databaseReference.child("currentPlan").setValue(newPlan).addOnSuccessListener(new OnSuccessListener<Void>() {
-                    @Override
-                    public void onSuccess(Void unused) {
-
-                        databaseReference.child("previousPlans").setValue(previousPlans).addOnSuccessListener(new OnSuccessListener<Void>() {
-                            @Override
-                            public void onSuccess(Void unused) {
-                                Toast.makeText(UserInfoScreen.this, "Plan successfully updated.", Toast.LENGTH_SHORT).show();
-
-                                User.getCurrentUser().setCurrentPlan(newPlan);
-                                User.getCurrentUser().setPreviousPlans(previousPlans);
-
-                                if (fileAndDatabaseHelper.getPrimaryUsername().equals(user.getUsername()))
-                                    fileAndDatabaseHelper.updatePrimaryUserPlan(User.getCurrentUser().getCurrentPlan());
-
-                                refreshPlanSummaryAndFields();
-                            }
-                        });
-
+                        if (oldestPlan.getFromDate().equals(newPlan.getUntilDate()))
+                            previousPlans.set((length - 1), oldPlan);
+                        else
+                            previousPlans.add(oldPlan);
                     }
-                });
-            }
-        }).addOnFailureListener(new OnFailureListener() {
-            @Override
-            public void onFailure(@NonNull Exception e) {
-                Toast.makeText(UserInfoScreen.this, "Failed to update plan.", Toast.LENGTH_SHORT).show();
-            }
-        });
+
+                    databaseReference.child("currentPlan").setValue(newPlan).addOnSuccessListener(new OnSuccessListener<Void>() {
+                        @Override
+                        public void onSuccess(Void unused) {
+
+                            databaseReference.child("previousPlans").setValue(previousPlans).addOnSuccessListener(new OnSuccessListener<Void>() {
+                                @Override
+                                public void onSuccess(Void unused) {
+                                    Toast.makeText(UserInfoScreen.this, "Plan successfully updated.", Toast.LENGTH_SHORT).show();
+
+                                    User.getCurrentUser().setCurrentPlan(newPlan);
+                                    User.getCurrentUser().setPreviousPlans(previousPlans);
+
+                                    if (fileAndDatabaseHelper.getPrimaryUserUid().equals(uid))
+                                        fileAndDatabaseHelper.updatePrimaryUserPlan(User.getCurrentUser().getCurrentPlan());
+
+                                    refreshPlanSummaryAndFields();
+                                }
+                            });
+
+                        }
+                    });
+                }
+            }).addOnFailureListener(new OnFailureListener() {
+                @Override
+                public void onFailure(@NonNull Exception e) {
+                    Toast.makeText(UserInfoScreen.this, "Failed to update plan.", Toast.LENGTH_SHORT).show();
+                }
+            });
+        }, () -> Toast.makeText(UserInfoScreen.this, "No internet connection, can't change plan.", Toast.LENGTH_SHORT).show());
     }
 
     public void generatePlanAlertDialog(){
@@ -450,39 +447,33 @@ public class UserInfoScreen extends AppCompatActivity implements View.OnClickLis
     }
 
     public void deleteUserAlertDialog(){
-        AlertDialog ad;
-        AlertDialog.Builder adb;
-        adb = new AlertDialog.Builder(this);
+        AlertDialog.Builder adb = new AlertDialog.Builder(this);
         adb.setTitle("Delete account?");
         adb.setIcon(R.drawable.ic_delete_icon);
-        adb.setMessage("Username: " + user.getUsername());
+        adb.setMessage("Enter your password to permanently delete \"" + user.getUsername() + "\":");
 
-        final ImageView ivUserImage = new ImageView(UserInfoScreen.this);
-        try {
-            ivUserImage.setImageResource(user.getProfilePictureId());
-        } catch (Resources.NotFoundException e) {
-            ivUserImage.setImageResource(R.drawable.user_picture_1);
-        }
-        ivUserImage.setAdjustViewBounds(true);
-        ivUserImage.setMaxHeight(1000);
-        ivUserImage.setMaxWidth(1000);
-        adb.setView(ivUserImage);
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        container.setPadding(pad, pad / 2, pad, 0);
 
-        adb.setPositiveButton("Yes, delete", new DialogInterface.OnClickListener() {
-            @Override
-            public void onClick(DialogInterface dialogInterface, int i) {
-                deleteUser();
+        final EditText etConfirmPassword = new EditText(this);
+        etConfirmPassword.setHint("Current password");
+        etConfirmPassword.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        container.addView(etConfirmPassword);
+        adb.setView(container);
+
+        adb.setPositiveButton("Yes, delete", (dialogInterface, i) -> {
+            String password = etConfirmPassword.getText().toString();
+            if (password.trim().isEmpty()) {
+                Toast.makeText(UserInfoScreen.this, "Please enter your password to confirm.", Toast.LENGTH_SHORT).show();
+                return;
             }
+            deleteUser(password);
         });
 
-        adb.setNegativeButton("No, cancel", new DialogInterface.OnClickListener() {
-            @Override
-            public void onClick(DialogInterface dialogInterface, int i) {
-            }
-        });
-
-        ad = adb.create();
-        ad.show();
+        adb.setNegativeButton("No, cancel", null);
+        adb.show();
     }
 
     public void setPrimaryUser(){
@@ -500,31 +491,51 @@ public class UserInfoScreen extends AppCompatActivity implements View.OnClickLis
         btSetPrimaryUser.setVisibility(View.VISIBLE);
     }
 
-    public void deleteUser(){
-        if(internetConnection){
-            databaseReference = FirebaseDatabase.getInstance().getReference("users").child(user.getUsername());
-            databaseReference.removeValue();
+    public void deleteUser(String currentPassword){
+        FirebaseUser fbUser = FirebaseAuth.getInstance().getCurrentUser();
+        if (!internetConnection || fbUser == null) {
+            Toast.makeText(this, "No internet connection, can't delete user.", Toast.LENGTH_SHORT).show();
+            return;
+        }
 
-            if(fileAndDatabaseHelper.checkIfPrimaryUserExist()){
-                if(fileAndDatabaseHelper.getPrimaryUsername().equals(user.getUsername()))
-                    removePrimaryUser();
+        AuthCredential credential = EmailAuthProvider.getCredential(user.getEmail(), currentPassword);
+        fbUser.reauthenticate(credential).addOnCompleteListener(reauthTask -> {
+            if (!reauthTask.isSuccessful()) {
+                Toast.makeText(UserInfoScreen.this, "Incorrect password.", Toast.LENGTH_SHORT).show();
+                return;
             }
 
-            Toast.makeText(this, "User deleted successfully.", Toast.LENGTH_SHORT).show();
-            logoutUser();
-        }
-        else
-            Toast.makeText(this, "No internet connection, can't delete user.", Toast.LENGTH_SHORT).show();
+            Map<String, Object> removals = new HashMap<>();
+            removals.put("users/" + user.getUid(), null);
+            removals.put("usernames/" + User.normalizeUsernameKey(user.getUsername()), null);
+
+            FirebaseDatabase.getInstance().getReference().updateChildren(removals).addOnCompleteListener(dbTask -> {
+                if (!dbTask.isSuccessful()) {
+                    Toast.makeText(UserInfoScreen.this, "Failed to delete user data.", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+
+                fbUser.delete().addOnCompleteListener(delTask -> {
+                    if (delTask.isSuccessful()) {
+                        Toast.makeText(UserInfoScreen.this, "User deleted successfully.", Toast.LENGTH_SHORT).show();
+                        logoutUser();
+                    } else {
+                        Toast.makeText(UserInfoScreen.this, "Failed to delete auth account.", Toast.LENGTH_SHORT).show();
+                    }
+                });
+            });
+        });
     }
 
     public void logoutUser(){
+        FirebaseAuth.getInstance().signOut();
         User.setCurrentUser(null);
         me.setClass(UserInfoScreen.this, LoginAndRegister.class);
         DailyMenu.restartDailyMenusFile(UserInfoScreen.this);
         DailyMenu.setTodayMenu(null);
 
         if(fileAndDatabaseHelper != null && user != null && fileAndDatabaseHelper.checkIfPrimaryUserExist()){
-            if(fileAndDatabaseHelper.getPrimaryUsername().equals(user.getUsername()))
+            if(fileAndDatabaseHelper.getPrimaryUserUid().equals(user.getUid()))
                 fileAndDatabaseHelper.removePrimaryUser();
         }
 

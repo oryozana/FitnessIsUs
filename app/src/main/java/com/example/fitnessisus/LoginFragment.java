@@ -2,12 +2,7 @@ package com.example.fitnessisus;
 
 import android.content.Intent;
 import android.os.Bundle;
-
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
-import androidx.fragment.app.Fragment;
-
+import android.util.Patterns;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -18,33 +13,31 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import com.google.android.gms.tasks.OnCompleteListener;
-import com.google.android.gms.tasks.Task;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
+import androidx.fragment.app.Fragment;
+
+import com.google.firebase.FirebaseNetworkException;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 
+import java.util.Locale;
+
 public class LoginFragment extends Fragment implements View.OnClickListener {
 
-    EditText etGetUsernameLoginInfo, etGetPasswordLoginInfo;
-    LinearLayout linearLayout, loginLoadingLinearLayout;
-    CheckBox cbRememberLoggedUserInLocalDatabase;
-    TextView tvForgotPassword;
-    Button btLogin;
+    private EditText etGetUsernameLoginInfo, etGetPasswordLoginInfo;
+    private LinearLayout linearLayout, loginLoadingLinearLayout;
+    private CheckBox cbRememberLoggedUserInLocalDatabase;
+    private TextView tvForgotPassword;
+    private Button btLogin;
 
-    FileAndDatabaseHelper fileAndDatabaseHelper;
-
-    User forgotUser;
-
-    FirebaseDatabase usersDb;
-    DatabaseReference databaseReference;
-
-    Intent me;
-
-    @Override
-    public void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-    }
+    private FileAndDatabaseHelper fileAndDatabaseHelper;
+    private FirebaseAuth firebaseAuth;
+    private Intent me;
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
@@ -55,245 +48,231 @@ public class LoginFragment extends Fragment implements View.OnClickListener {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        me = getActivity().getIntent();
-        loginLoadingLinearLayout = (LinearLayout) view.findViewById(R.id.loginLoadingLinearLayout);
-        linearLayout = (LinearLayout) view.findViewById(R.id.loginLinearLayout);
+        me = requireActivity().getIntent();
+        firebaseAuth = FirebaseAuth.getInstance();
+        fileAndDatabaseHelper = new FileAndDatabaseHelper(getActivity(), me);
 
-        etGetUsernameLoginInfo = (EditText) view.findViewById(R.id.etGetUsernameLoginInfo);
-        etGetPasswordLoginInfo = (EditText) view.findViewById(R.id.etGetPasswordLoginInfo);
+        loginLoadingLinearLayout = view.findViewById(R.id.loginLoadingLinearLayout);
+        linearLayout = view.findViewById(R.id.loginLinearLayout);
 
-        tvForgotPassword = (TextView) view.findViewById(R.id.tvForgotPassword);
+        etGetUsernameLoginInfo = view.findViewById(R.id.etGetUsernameLoginInfo);
+        etGetPasswordLoginInfo = view.findViewById(R.id.etGetPasswordLoginInfo);
+
+        tvForgotPassword = view.findViewById(R.id.tvForgotPassword);
         tvForgotPassword.setOnClickListener(this);
 
-        btLogin = (Button) view.findViewById(R.id.btLogin);
+        btLogin = view.findViewById(R.id.btLogin);
         btLogin.setOnClickListener(this);
 
-        cbRememberLoggedUserInLocalDatabase = (CheckBox) view.findViewById(R.id.cbRememberLoggedUserInLocalDatabase);
+        cbRememberLoggedUserInLocalDatabase = view.findViewById(R.id.cbRememberLoggedUserInLocalDatabase);
 
-        fileAndDatabaseHelper = new FileAndDatabaseHelper(getActivity(), me);
+        if (fileAndDatabaseHelper.hasPrimaryUser()) {
+            etGetUsernameLoginInfo.setText(fileAndDatabaseHelper.getPrimaryUsername());
+            cbRememberLoggedUserInLocalDatabase.setChecked(true);
+        }
     }
 
-    public void getUserFromFirebaseDatabase(String username, String enteredPassword){
-        linearLayout.setVisibility(View.GONE);
-        loginLoadingLinearLayout.setVisibility(View.VISIBLE);
+    private void setLoading(boolean loading) {
+        if (loginLoadingLinearLayout == null || linearLayout == null)
+            return;
+        loginLoadingLinearLayout.setVisibility(loading ? View.VISIBLE : View.GONE);
+        linearLayout.setVisibility(loading ? View.GONE : View.VISIBLE);
+    }
 
-        databaseReference = FirebaseDatabase.getInstance().getReference("users");
-        databaseReference.child(username).get().addOnCompleteListener(new OnCompleteListener<DataSnapshot>() {
-            @Override
-            public void onComplete(@NonNull Task<DataSnapshot> task) {
-                if(isAdded() && isVisible() && getUserVisibleHint()) {
-                    if (task.isSuccessful()) {
-                        if (task.getResult().exists()) {
-                            DataSnapshot dataSnapshot = task.getResult();
-                            String password = String.valueOf(dataSnapshot.child("password").getValue());
+    private void loginWithFirebaseAuth(String rawIdentifier, String enteredPassword) {
+        String identifier = rawIdentifier.trim();
+        if (identifier.isEmpty() || enteredPassword.isEmpty()) {
+            Toast.makeText(getActivity(), "Please enter your username/email and password.", Toast.LENGTH_SHORT).show();
+            return;
+        }
 
-                            if (enteredPassword.equals(password)) {
-                                User.setCurrentUser(new User(dataSnapshot));
-                                User.getCurrentUser().uploadUserDailyMenusIntoTemporaryFile(getActivity());
+        setLoading(true);
 
-                                if (cbRememberLoggedUserInLocalDatabase.isChecked())
-                                    fileAndDatabaseHelper.setPrimaryUser(User.getCurrentUser());
+        if (Patterns.EMAIL_ADDRESS.matcher(identifier).matches()) {
+            signInWithEmail(identifier.toLowerCase(Locale.ROOT), enteredPassword);
+            return;
+        }
 
-                                me.setClass(getActivity(), MainActivity.class);
-                                me.putExtra("cameFromLogin", 0);
-                                startActivity(me);
-                            } else
-                                Toast.makeText(getActivity(), "Username or password incorrect.", Toast.LENGTH_SHORT).show();
-                        } else
-                            Toast.makeText(getActivity(), "Username or password incorrect.", Toast.LENGTH_SHORT).show();
-                    } else
-                        Toast.makeText(getActivity(), "Username or password incorrect.", Toast.LENGTH_SHORT).show();
+        String usernameKey = User.normalizeUsernameKey(identifier);
+        if (!isSafeFirebaseKey(usernameKey)) {
+            setLoading(false);
+            Toast.makeText(getActivity(), "Username or password incorrect.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        DatabaseReference usernameRef = FirebaseDatabase.getInstance().getReference("usernames").child(usernameKey);
+        usernameRef.get().addOnCompleteListener(task -> {
+            if (!isAdded())
+                return;
+
+            if (task.isSuccessful() && task.getResult().exists()) {
+                Object emailObj = task.getResult().child("email").getValue();
+                String email = emailObj != null ? String.valueOf(emailObj).trim().toLowerCase(Locale.ROOT) : "";
+                if (!email.isEmpty()) {
+                    signInWithEmail(email, enteredPassword);
+                    return;
                 }
-
-                loginLoadingLinearLayout.setVisibility(View.GONE);
-                linearLayout.setVisibility(View.VISIBLE);
             }
+
+            setLoading(false);
+            if (!task.isSuccessful() && task.getException() instanceof FirebaseNetworkException) {
+                Toast.makeText(getActivity(), "No internet connection.", Toast.LENGTH_SHORT).show();
+            } else {
+                Toast.makeText(getActivity(), "Username or password incorrect.", Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private void signInWithEmail(String email, String password) {
+        firebaseAuth.signInWithEmailAndPassword(email, password).addOnCompleteListener(authTask -> {
+            if (!isAdded())
+                return;
+
+            if (!authTask.isSuccessful() || firebaseAuth.getCurrentUser() == null) {
+                setLoading(false);
+                if (authTask.getException() instanceof FirebaseNetworkException) {
+                    Toast.makeText(getActivity(), "No internet connection.", Toast.LENGTH_SHORT).show();
+                } else {
+                    Toast.makeText(getActivity(), "Username or password incorrect.", Toast.LENGTH_SHORT).show();
+                }
+                return;
+            }
+
+            FirebaseUser fbUser = firebaseAuth.getCurrentUser();
+            DatabaseReference userRef = FirebaseDatabase.getInstance().getReference("users").child(fbUser.getUid());
+            userRef.get().addOnCompleteListener(profileTask -> {
+                if (!isAdded())
+                    return;
+
+                if (profileTask.isSuccessful() && profileTask.getResult().exists()) {
+                    DataSnapshot dataSnapshot = profileTask.getResult();
+                    User loggedInUser = new User(dataSnapshot);
+                    User.setCurrentUser(loggedInUser);
+                    loggedInUser.uploadUserDailyMenusIntoTemporaryFile(getActivity());
+
+                    if (cbRememberLoggedUserInLocalDatabase.isChecked())
+                        fileAndDatabaseHelper.setPrimaryUser(loggedInUser);
+                    else
+                        fileAndDatabaseHelper.removePrimaryUser();
+
+                    me.setClass(requireActivity(), MainActivity.class);
+                    me.putExtra("cameFromLogin", true);
+                    startActivity(me);
+                } else {
+                    firebaseAuth.signOut();
+                    Toast.makeText(getActivity(), "Account profile not found.", Toast.LENGTH_SHORT).show();
+                }
+                setLoading(false);
+            });
         });
     }
 
     public void forgotPasswordAlertDialog() {
-        AlertDialog ad;
-        AlertDialog.Builder adb;
-        adb = new AlertDialog.Builder(getActivity());
+        View dialogView = LayoutInflater.from(getActivity()).inflate(R.layout.alert_dialog_forgot_password, null);
 
-        View customAlertDialog = LayoutInflater.from(getActivity()).inflate(R.layout.alert_dialog_forgot_password, null);
+        LinearLayout forgotPasswordLinearLayout = dialogView.findViewById(R.id.forgotPasswordLinearLayout);
+        EditText etGetUsernameForgot = dialogView.findViewById(R.id.etGetUsernameForgot);
+        EditText etGetEmailForgot = dialogView.findViewById(R.id.etGetEmailForgot);
+        Button btCancelAndExitForgot = dialogView.findViewById(R.id.btCancelAndExitForgot);
+        Button btContinueForgot = dialogView.findViewById(R.id.btContinueForgot);
+        LinearLayout loadingLinearLayout = dialogView.findViewById(R.id.loadingLinearLayout);
 
-        LinearLayout forgotPasswordLinearLayout = (LinearLayout) customAlertDialog.findViewById(R.id.forgotPasswordLinearLayout);
-        EditText etGetUsernameForgot = (EditText) customAlertDialog.findViewById(R.id.etGetUsernameForgot);
-        EditText etGetEmailForgot = (EditText) customAlertDialog.findViewById(R.id.etGetEmailForgot);
-        Button btCancelAndExitForgot = (Button) customAlertDialog.findViewById(R.id.btCancelAndExitForgot);
-        Button btContinueForgot = (Button) customAlertDialog.findViewById(R.id.btContinueForgot);
+        btContinueForgot.setText("Send reset email");
 
-        LinearLayout newPasswordLinearLayout = (LinearLayout) customAlertDialog.findViewById(R.id.newPasswordLinearLayout);
-        EditText etNewPassword1 = (EditText) customAlertDialog.findViewById(R.id.etNewPassword1);
-        EditText etNewPassword2 = (EditText) customAlertDialog.findViewById(R.id.etNewPassword2);
-        Button btBackForgot = (Button) customAlertDialog.findViewById(R.id.btBackForgot);
-        Button btChangeForgot = (Button) customAlertDialog.findViewById(R.id.btChangeForgot);
+        AlertDialog dialog = new AlertDialog.Builder(requireActivity()).setView(dialogView).create();
 
-        LinearLayout loadingLinearLayout = (LinearLayout) customAlertDialog.findViewById(R.id.loadingLinearLayout);
+        btCancelAndExitForgot.setOnClickListener(v -> dialog.cancel());
 
-        adb.setView(customAlertDialog);
-        ad = adb.create();
+        btContinueForgot.setOnClickListener(v -> {
+            String enteredUsername = etGetUsernameForgot.getText().toString().trim();
+            String enteredEmail = etGetEmailForgot.getText().toString().trim().toLowerCase(Locale.ROOT);
 
-        btCancelAndExitForgot.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                ad.cancel();
+            if (enteredEmail.isEmpty() && enteredUsername.isEmpty()) {
+                Toast.makeText(getActivity(), "Enter your email or username.", Toast.LENGTH_SHORT).show();
+                return;
             }
-        });
 
-        btContinueForgot.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                String enteredUsername = etGetUsernameForgot.getText().toString();
-                String enteredEmail = etGetEmailForgot.getText().toString();
+            forgotPasswordLinearLayout.setVisibility(View.GONE);
+            loadingLinearLayout.setVisibility(View.VISIBLE);
 
-                if(!enteredUsername.replaceAll(" ", "").equals("") && !enteredEmail.replaceAll(" ", "").equals("")) {
-                    forgotPasswordLinearLayout.setVisibility(View.GONE);
-                    loadingLinearLayout.setVisibility(View.VISIBLE);
-
-                    databaseReference = FirebaseDatabase.getInstance().getReference("users");
-                    databaseReference.child(enteredUsername).get().addOnCompleteListener(new OnCompleteListener<DataSnapshot>() {
-                        @Override
-                        public void onComplete(@NonNull Task<DataSnapshot> task) {
-                            if(isAdded() && isVisible() && getUserVisibleHint()) {
-                                if (task.isSuccessful()) {
-                                    if (task.getResult().exists()) {
-                                        DataSnapshot dataSnapshot = task.getResult();
-                                        String email = String.valueOf(dataSnapshot.child("email").getValue());
-
-                                        String enteredEmail = etGetEmailForgot.getText().toString();
-
-                                        if (email.equals(enteredEmail)) {
-                                            forgotUser = new User(dataSnapshot);
-                                            forgotUser.uploadUserDailyMenusIntoTemporaryFile(getActivity());
-
-                                            loadingLinearLayout.setVisibility(View.GONE);
-                                            newPasswordLinearLayout.setVisibility(View.VISIBLE);
-                                            Toast.makeText(getActivity(), "User found successfully.", Toast.LENGTH_SHORT).show();
-                                        } else {
-                                            Toast.makeText(getActivity(), "Username or email incorrect.", Toast.LENGTH_SHORT).show();
-                                            loadingLinearLayout.setVisibility(View.GONE);
-                                            forgotPasswordLinearLayout.setVisibility(View.VISIBLE);
-                                        }
-                                    } else {
-                                        Toast.makeText(getActivity(), "Username or email incorrect.", Toast.LENGTH_SHORT).show();
-                                        loadingLinearLayout.setVisibility(View.GONE);
-                                        forgotPasswordLinearLayout.setVisibility(View.VISIBLE);
-                                    }
-                                } else {
-                                    Toast.makeText(getActivity(), "Username or email incorrect.", Toast.LENGTH_SHORT).show();
-                                    loadingLinearLayout.setVisibility(View.GONE);
-                                    forgotPasswordLinearLayout.setVisibility(View.VISIBLE);
-                                }
-                            }
-                        }
-                    });
-                }
-                else {
-                    Toast.makeText(getActivity(), "One or more of the fields were empty.", Toast.LENGTH_SHORT).show();
+            if (!enteredEmail.isEmpty()) {
+                if (!Patterns.EMAIL_ADDRESS.matcher(enteredEmail).matches()) {
                     loadingLinearLayout.setVisibility(View.GONE);
                     forgotPasswordLinearLayout.setVisibility(View.VISIBLE);
+                    Toast.makeText(getActivity(), "Please enter a valid email address.", Toast.LENGTH_SHORT).show();
+                    return;
                 }
+                sendResetEmail(enteredEmail, dialog, forgotPasswordLinearLayout, loadingLinearLayout);
+                return;
             }
-        });
 
-        btBackForgot.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                forgotUser = null;
-
-                newPasswordLinearLayout.setVisibility(View.GONE);
+            String usernameKey = User.normalizeUsernameKey(enteredUsername);
+            if (!isSafeFirebaseKey(usernameKey)) {
+                loadingLinearLayout.setVisibility(View.GONE);
                 forgotPasswordLinearLayout.setVisibility(View.VISIBLE);
+                Toast.makeText(getActivity(), "If an account exists, a password reset link has been sent.", Toast.LENGTH_LONG).show();
+                dialog.dismiss();
+                return;
             }
-        });
 
-        btChangeForgot.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                String newPassword1 = etNewPassword1.getText().toString();
-                String newPassword2 = etNewPassword2.getText().toString();
-
-                if(!newPassword1.replaceAll(" ", "").equals("") && !newPassword2.replaceAll(" ", "").equals("")){
-                    if(newPassword1.equals(newPassword2)) {
-                        newPasswordLinearLayout.setVisibility(View.GONE);
-                        loadingLinearLayout.setVisibility(View.VISIBLE);
-                        changePassword(newPassword1);
-                    }
-                    else
-                        Toast.makeText(getActivity(), "Passwords doesn't match.", Toast.LENGTH_SHORT).show();
-                }
-                else
-                    Toast.makeText(getActivity(), "One or more fields were empty.", Toast.LENGTH_SHORT).show();
-            }
-        });
-
-        ad.show();
-    }
-
-    public void changePassword(String newPassword){
-        boolean passTests = passChangePasswordTests(newPassword);
-
-        if(passTests){
-            forgotUser.setPassword(newPassword);
-            updateUserPasswordInFirebaseAndInFile();
-        }
-        else{
-            loginLoadingLinearLayout.setVisibility(View.GONE);
-            linearLayout.setVisibility(View.VISIBLE);
-        }
-    }
-
-    public boolean passChangePasswordTests(String newPassword){
-        boolean passTests = true;
-
-        if(newPassword.length() < 4){
-            Toast.makeText(getActivity(), "Password should be at least 4 characters wide!", Toast.LENGTH_SHORT).show();
-            passTests = false;
-        }
-
-        if(newPassword.length() > 16){
-            Toast.makeText(getActivity(), "Password should be at most 16 characters wide!", Toast.LENGTH_SHORT).show();
-            passTests = false;
-        }
-
-        return passTests;
-    }
-
-    public void updateUserPasswordInFirebaseAndInFile(){
-        usersDb = FirebaseDatabase.getInstance();
-        databaseReference = usersDb.getReference("users");
-        Toast.makeText(getActivity(), forgotUser + "", Toast.LENGTH_SHORT).show();
-        databaseReference.child(forgotUser.getUsername()).child("password").setValue(forgotUser.getPassword()).addOnCompleteListener(new OnCompleteListener<Void>() {
-            @Override
-            public void onComplete(@NonNull Task<Void> task) {
-                if(isAdded() && isVisible() && getUserVisibleHint()) {
-                    if (task.isSuccessful()) {
-                        User.setCurrentUser(forgotUser);
-
-                        if (fileAndDatabaseHelper.hasPrimaryUser()) {
-                            if (fileAndDatabaseHelper.getPrimaryUser().getUsername().equals(forgotUser.getUsername()))
-                                fileAndDatabaseHelper.updatePrimaryUserPassword(forgotUser.getPassword());
+            FirebaseDatabase.getInstance().getReference("usernames").child(usernameKey).get()
+                    .addOnCompleteListener(task -> {
+                        if (!isAdded())
+                            return;
+                        if (task.isSuccessful() && task.getResult().exists()) {
+                            Object emailObj = task.getResult().child("email").getValue();
+                            String resolvedEmail = emailObj != null ? String.valueOf(emailObj).trim().toLowerCase(Locale.ROOT) : "";
+                            if (!resolvedEmail.isEmpty()) {
+                                sendResetEmail(resolvedEmail, dialog, forgotPasswordLinearLayout, loadingLinearLayout);
+                                return;
+                            }
                         }
-
-                        me.setClass(getActivity(), MainActivity.class);
-                        me.putExtra("cameFromLogin", true);
-                        startActivity(me);
-                    } else
-                        Toast.makeText(getActivity(), "Failed to change password.", Toast.LENGTH_SHORT).show();
-                }
-            }
+                        Toast.makeText(getActivity(), "If an account exists, a password reset link has been sent.", Toast.LENGTH_LONG).show();
+                        dialog.dismiss();
+                    });
         });
+
+        dialog.show();
+    }
+
+    private void sendResetEmail(String email, AlertDialog dialog, LinearLayout formLayout, LinearLayout loadingLayout) {
+        firebaseAuth.sendPasswordResetEmail(email).addOnCompleteListener(task -> {
+            if (!isAdded())
+                return;
+            if (!task.isSuccessful() && task.getException() instanceof FirebaseNetworkException) {
+                loadingLayout.setVisibility(View.GONE);
+                formLayout.setVisibility(View.VISIBLE);
+                Toast.makeText(getActivity(), "No internet connection.", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            Toast.makeText(getActivity(), "If an account exists for that email, a password reset link has been sent.", Toast.LENGTH_LONG).show();
+            dialog.dismiss();
+        });
+    }
+
+    private boolean isSafeFirebaseKey(String key) {
+        return !key.isEmpty()
+                && !key.startsWith("_")
+                && !key.contains(".")
+                && !key.contains("#")
+                && !key.contains("$")
+                && !key.contains("[")
+                && !key.contains("]")
+                && !key.contains("/");
     }
 
     @Override
     public void onClick(View v) {
         int viewId = v.getId();
 
-        if(viewId == btLogin.getId())
-            getUserFromFirebaseDatabase(etGetUsernameLoginInfo.getText().toString(), etGetPasswordLoginInfo.getText().toString());
+        if (viewId == btLogin.getId()) {
+            loginWithFirebaseAuth(
+                    etGetUsernameLoginInfo.getText().toString(),
+                    etGetPasswordLoginInfo.getText().toString()
+            );
+        }
 
-        if(viewId == tvForgotPassword.getId())
+        if (viewId == tvForgotPassword.getId())
             forgotPasswordAlertDialog();
     }
 }

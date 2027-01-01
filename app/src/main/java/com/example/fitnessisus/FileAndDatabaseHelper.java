@@ -243,42 +243,39 @@ public class FileAndDatabaseHelper {
     public void setPrimaryUser(User user){
         if(user != null){
             SharedPreferences sharedPreferences = context.getSharedPreferences("primary_user", Context.MODE_PRIVATE);
-            sharedPreferences.edit().clear().apply();
-
-            sharedPreferences.edit().putString("Username: ", user.getUsername()).apply();
-            sharedPreferences.edit().putString("Password: ", user.getPassword()).apply();
-            sharedPreferences.edit().putString("Email: ", user.getEmail()).apply();
-            sharedPreferences.edit().putString("StartingWeight: ", user.getStartingWeight() + "").apply();
-            sharedPreferences.edit().putString("Weight: ", user.getWeight() + "").apply();
-            sharedPreferences.edit().putString("FromDate: ", user.getCurrentPlan().getFromDate() + "").apply();
-            sharedPreferences.edit().putString("UntilDate: ", user.getCurrentPlan().getUntilDate() + "").apply();
-            sharedPreferences.edit().putString("TargetCalories: ", user.getCurrentPlan().getTargetCalories() + "").apply();
-            sharedPreferences.edit().putString("TargetProteins: ", user.getCurrentPlan().getTargetProteins() + "").apply();
-            sharedPreferences.edit().putString("TargetFats: ", user.getCurrentPlan().getTargetFats() + "").apply();
-            sharedPreferences.edit().putString("Goal: ", user.getCurrentPlan().getGoal() + "").apply();
-            sharedPreferences.edit().putString("ProfilePictureId: ", user.getProfilePictureId() + "").apply();
-            sharedPreferences.edit().putString("DailyMenus: ", user.getUserDailyMenus()).apply();
+            sharedPreferences.edit()
+                    .clear()
+                    .putString("Uid: ", user.getUid())
+                    .putString("Username: ", user.getUsername())
+                    .putString("Email: ", user.getEmail())
+                    .putString("StartingWeight: ", String.valueOf(user.getStartingWeight()))
+                    .putString("Weight: ", String.valueOf(user.getWeight()))
+                    .putString("FromDate: ", user.getCurrentPlan().getFromDate())
+                    .putString("UntilDate: ", user.getCurrentPlan().getUntilDate())
+                    .putString("TargetCalories: ", String.valueOf(user.getCurrentPlan().getTargetCalories()))
+                    .putString("TargetProteins: ", String.valueOf(user.getCurrentPlan().getTargetProteins()))
+                    .putString("TargetFats: ", String.valueOf(user.getCurrentPlan().getTargetFats()))
+                    .putString("Goal: ", user.getCurrentPlan().getGoal())
+                    .putString("ProfilePictureId: ", String.valueOf(user.getProfilePictureId()))
+                    .putString("DailyMenus: ", user.getUserDailyMenus())
+                    .apply();
         }
     }
 
     public boolean hasPrimaryUser(){
-        SharedPreferences sharedPreferences = context.getSharedPreferences("primary_user", Context.MODE_PRIVATE);
-        return !sharedPreferences.getString("Username: ", "").equals("");
-    }
-
-    public void updatePrimaryUserPassword(String newPassword){
-        SharedPreferences sharedPreferences = context.getSharedPreferences("primary_user", Context.MODE_PRIVATE);
-        sharedPreferences.edit().putString("Password: ", newPassword).apply();
+        return checkIfPrimaryUserExist();
     }
 
     public void updatePrimaryUserPlan(Plan plan){
         SharedPreferences sharedPreferences = context.getSharedPreferences("primary_user", Context.MODE_PRIVATE);
-        sharedPreferences.edit().putString("FromDate: ", plan.getFromDate() + "").apply();
-        sharedPreferences.edit().putString("UntilDate: ", plan.getUntilDate() + "").apply();
-        sharedPreferences.edit().putString("TargetCalories: ", plan.getTargetCalories() + "").apply();
-        sharedPreferences.edit().putString("TargetProteins: ", plan.getTargetProteins() + "").apply();
-        sharedPreferences.edit().putString("TargetFats: ", plan.getTargetFats() + "").apply();
-        sharedPreferences.edit().putString("Goal: ", plan.getGoal() + "").apply();
+        sharedPreferences.edit()
+                .putString("FromDate: ", plan.getFromDate())
+                .putString("UntilDate: ", plan.getUntilDate())
+                .putString("TargetCalories: ", String.valueOf(plan.getTargetCalories()))
+                .putString("TargetProteins: ", String.valueOf(plan.getTargetProteins()))
+                .putString("TargetFats: ", String.valueOf(plan.getTargetFats()))
+                .putString("Goal: ", plan.getGoal())
+                .apply();
     }
 
     public void updatePrimaryUserDailyMenus(String dailyMenus){
@@ -288,32 +285,38 @@ public class FileAndDatabaseHelper {
 
     public void updatePrimaryUserProfilePictureId(int profilePictureId){
         SharedPreferences sharedPreferences = context.getSharedPreferences("primary_user", Context.MODE_PRIVATE);
-        sharedPreferences.edit().putString("ProfilePictureId: ", profilePictureId + "").apply();
+        sharedPreferences.edit().putString("ProfilePictureId: ", String.valueOf(profilePictureId)).apply();
     }
 
     public User getPrimaryUser(){
-        String[] info = new String[13];
-        User user = null;
+        if (!checkIfPrimaryUserExist())
+            return null;
 
-        if(checkIfPrimaryUserExist()){
+        SharedPreferences sharedPreferences = context.getSharedPreferences("primary_user", Context.MODE_PRIVATE);
+        String uid = sharedPreferences.getString("Uid: ", "");
+        String username = sharedPreferences.getString("Username: ", "");
+        String email = sharedPreferences.getString("Email: ", "");
+        String startingWeight = sharedPreferences.getString("StartingWeight: ", "0");
+        String weight = sharedPreferences.getString("Weight: ", "0");
+        String fromDate = sharedPreferences.getString("FromDate: ", "");
+        String untilDate = sharedPreferences.getString("UntilDate: ", "");
+        String targetCalories = sharedPreferences.getString("TargetCalories: ", "0");
+        String targetProteins = sharedPreferences.getString("TargetProteins: ", "0");
+        String targetFats = sharedPreferences.getString("TargetFats: ", "0");
+        String goal = sharedPreferences.getString("Goal: ", "Custom");
+        String profilePictureId = sharedPreferences.getString("ProfilePictureId: ", "");
+        String dailyMenus = sharedPreferences.getString("DailyMenus: ", "");
+
+        return new User(uid, username, email, startingWeight, weight, fromDate, untilDate,
+                targetCalories, targetProteins, targetFats, goal, profilePictureId, dailyMenus);
+    }
+
+    public String getPrimaryUserUid(){
+        if (checkIfPrimaryUserExist()) {
             SharedPreferences sharedPreferences = context.getSharedPreferences("primary_user", Context.MODE_PRIVATE);
-            info[0] = sharedPreferences.getString("Username: ", "");
-            info[1] = sharedPreferences.getString("Password: ", "");
-            info[2] = sharedPreferences.getString("Email: ", "");
-            info[3] = sharedPreferences.getString("StartingWeight: ", "");
-            info[4] = sharedPreferences.getString("Weight: ", "");
-            info[5] = sharedPreferences.getString("FromDate: ", "");
-            info[6] = sharedPreferences.getString("UntilDate: ", "");
-            info[7] = sharedPreferences.getString("TargetCalories: ", "");
-            info[8] = sharedPreferences.getString("TargetProteins: ", "");
-            info[9] = sharedPreferences.getString("TargetFats: ", "");
-            info[10] = sharedPreferences.getString("Goal: ", "");
-            info[11] = sharedPreferences.getString("ProfilePictureId: ", "");
-            info[12] = sharedPreferences.getString("DailyMenus: ", "");
-
-            user = new User(info[0], info[1], info[2], info[3], info[4], info[5], info[6], info[7], info[8], info[9], info[10], info[11], info[12]);
+            return sharedPreferences.getString("Uid: ", "");
         }
-        return user;
+        return "";
     }
 
     public String getPrimaryUsername(){
@@ -326,26 +329,31 @@ public class FileAndDatabaseHelper {
 
     public boolean checkIfPrimaryUserExist(){
         SharedPreferences sharedPreferences = context.getSharedPreferences("primary_user", Context.MODE_PRIVATE);
-        if(sharedPreferences.contains("Username: ") && sharedPreferences.contains("Password: "))
-            return !sharedPreferences.getString("Username: ", "").equals("");
-        return false;
+        if (sharedPreferences.contains("Password: "))
+            sharedPreferences.edit().remove("Password: ").apply();
+        String uid = sharedPreferences.getString("Uid: ", "");
+        String username = sharedPreferences.getString("Username: ", "");
+        return !uid.isEmpty() && !username.isEmpty();
     }
 
     public void removePrimaryUser() {
         SharedPreferences sharedPreferences = context.getSharedPreferences("primary_user", Context.MODE_PRIVATE);
-        sharedPreferences.edit().putString("Username: ", "").apply();
-        sharedPreferences.edit().putString("Password: ", "").apply();
-        sharedPreferences.edit().putString("Email: ", "").apply();
-        sharedPreferences.edit().putString("StartingWeight: ", "").apply();
-        sharedPreferences.edit().putString("Weight: ", "").apply();
-        sharedPreferences.edit().putString("FromDate: ", "").apply();
-        sharedPreferences.edit().putString("UntilDate: ", "").apply();
-        sharedPreferences.edit().putString("TargetCalories: ", "").apply();
-        sharedPreferences.edit().putString("TargetProteins: ", "").apply();
-        sharedPreferences.edit().putString("TargetFats: ", "").apply();
-        sharedPreferences.edit().putString("Goal: ", "").apply();
-        sharedPreferences.edit().putString("ProfilePictureId: ", "").apply();
-        sharedPreferences.edit().putString("DailyMenus: ", "").apply();
+        sharedPreferences.edit()
+                .remove("Password: ")
+                .putString("Uid: ", "")
+                .putString("Username: ", "")
+                .putString("Email: ", "")
+                .putString("StartingWeight: ", "")
+                .putString("Weight: ", "")
+                .putString("FromDate: ", "")
+                .putString("UntilDate: ", "")
+                .putString("TargetCalories: ", "")
+                .putString("TargetProteins: ", "")
+                .putString("TargetFats: ", "")
+                .putString("Goal: ", "")
+                .putString("ProfilePictureId: ", "")
+                .putString("DailyMenus: ", "")
+                .apply();
     }
 
     public void addIngredientIntoLocalDatabase(Ingredient ingredient){

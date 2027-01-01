@@ -121,7 +121,7 @@ public class StatisticsFragment extends Fragment {
             DatabaseReference databaseReference = firebaseDatabase.getReference("users");
 
             if(!User.getCurrentUser().hasPreviousPlans()){
-                databaseReference.child(User.getCurrentUser().getUsername()).child("previousPlans").get().addOnSuccessListener(new OnSuccessListener<DataSnapshot>() {
+                databaseReference.child(User.getCurrentUser().getUid()).child("previousPlans").get().addOnSuccessListener(new OnSuccessListener<DataSnapshot>() {
                     @Override
                     public void onSuccess(DataSnapshot dataSnapshot) {
                         if(isAdded() && isVisible() && getUserVisibleHint()) {
@@ -251,7 +251,7 @@ public class StatisticsFragment extends Fragment {
 
         FileAndDatabaseHelper fileAndDatabaseHelper = new FileAndDatabaseHelper(getActivity());
         if(User.getCurrentUser() != null && fileAndDatabaseHelper.hasPrimaryUser()) {
-            if(fileAndDatabaseHelper.getPrimaryUsername().equals(User.getCurrentUser().getUsername()))
+            if(fileAndDatabaseHelper.getPrimaryUserUid().equals(User.getCurrentUser().getUid()))
                 User.getCurrentUser().setCurrentPlan(fileAndDatabaseHelper.getPrimaryUser().getCurrentPlan());
         }
 
