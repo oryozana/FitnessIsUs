@@ -254,20 +254,22 @@ public class UserInfoScreen extends AppCompatActivity implements View.OnClickLis
     }
 
     public void updateUserProfilePictureIdInFirebaseAndPrimaryUser(User user){
-        usersDb = FirebaseDatabase.getInstance();
-        databaseReference = usersDb.getReference("users");
-        databaseReference.child(user.getUid()).child("profilePictureId").setValue(user.getProfilePictureId()).addOnCompleteListener(new OnCompleteListener<Void>() {
-            @Override
-            public void onComplete(@NonNull Task<Void> task) {
-                if(fileAndDatabaseHelper.getPrimaryUserUid().equals(user.getUid()))
-                    fileAndDatabaseHelper.updatePrimaryUserProfilePictureId(user.getProfilePictureId());
+        AuthSessionHelper.verifySession(this, () -> {
+            usersDb = FirebaseDatabase.getInstance();
+            databaseReference = usersDb.getReference("users");
+            databaseReference.child(user.getUid()).child("profilePictureId").setValue(user.getProfilePictureId()).addOnCompleteListener(new OnCompleteListener<Void>() {
+                @Override
+                public void onComplete(@NonNull Task<Void> task) {
+                    if(fileAndDatabaseHelper.getPrimaryUserUid().equals(user.getUid()))
+                        fileAndDatabaseHelper.updatePrimaryUserProfilePictureId(user.getProfilePictureId());
 
-                Toast.makeText(UserInfoScreen.this, "User profile picture successfully changed.", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(UserInfoScreen.this, "User profile picture successfully changed.", Toast.LENGTH_SHORT).show();
 
-                me.setClass(UserInfoScreen.this, UserInfoScreen.class);
-                startActivity(me);
-            }
-        });
+                    me.setClass(UserInfoScreen.this, UserInfoScreen.class);
+                    startActivity(me);
+                }
+            });
+        }, () -> Toast.makeText(UserInfoScreen.this, "No internet connection, can't change picture.", Toast.LENGTH_SHORT).show());
     }
 
     public void changePassword(){
@@ -377,63 +379,60 @@ public class UserInfoScreen extends AppCompatActivity implements View.OnClickLis
     }
 
     public void updateUserPlanInFirebaseAndInPrimaryUser(String uid, Plan oldPlan, Plan newPlan) {
-        if (FirebaseAuth.getInstance().getCurrentUser() == null) {
-            logoutUser();
-            return;
-        }
+        AuthSessionHelper.verifySession(this, () -> {
+            usersDb = FirebaseDatabase.getInstance();
+            databaseReference = usersDb.getReference("users").child(uid);
 
-        usersDb = FirebaseDatabase.getInstance();
-        databaseReference = usersDb.getReference("users").child(uid);
+            databaseReference.get().addOnSuccessListener(new OnSuccessListener<DataSnapshot>() {
+                @Override
+                public void onSuccess(DataSnapshot dataSnapshot) {
+                    if(User.getCurrentUser() == null)
+                        return;
 
-        databaseReference.get().addOnSuccessListener(new OnSuccessListener<DataSnapshot>() {
-            @Override
-            public void onSuccess(DataSnapshot dataSnapshot) {
-                if(User.getCurrentUser() == null)
-                    return;
+                    User loadedUser = new User(dataSnapshot);
+                    ArrayList<Plan> previousPlans = loadedUser.receivePreviousPlans();
 
-                User loadedUser = new User(dataSnapshot);
-                ArrayList<Plan> previousPlans = loadedUser.receivePreviousPlans();
-
-                if (previousPlans.size() == 0)
-                    previousPlans.add(oldPlan);
-                else {
-                    int length = Math.toIntExact(dataSnapshot.child("previousPlans").getChildrenCount());
-                    Plan oldestPlan = previousPlans.get(length - 1);
-
-                    if (oldestPlan.getFromDate().equals(newPlan.getUntilDate()))
-                        previousPlans.set((length - 1), oldPlan);
-                    else
+                    if (previousPlans.size() == 0)
                         previousPlans.add(oldPlan);
-                }
+                    else {
+                        int length = Math.toIntExact(dataSnapshot.child("previousPlans").getChildrenCount());
+                        Plan oldestPlan = previousPlans.get(length - 1);
 
-                databaseReference.child("currentPlan").setValue(newPlan).addOnSuccessListener(new OnSuccessListener<Void>() {
-                    @Override
-                    public void onSuccess(Void unused) {
-
-                        databaseReference.child("previousPlans").setValue(previousPlans).addOnSuccessListener(new OnSuccessListener<Void>() {
-                            @Override
-                            public void onSuccess(Void unused) {
-                                Toast.makeText(UserInfoScreen.this, "Plan successfully updated.", Toast.LENGTH_SHORT).show();
-
-                                User.getCurrentUser().setCurrentPlan(newPlan);
-                                User.getCurrentUser().setPreviousPlans(previousPlans);
-
-                                if (fileAndDatabaseHelper.getPrimaryUserUid().equals(uid))
-                                    fileAndDatabaseHelper.updatePrimaryUserPlan(User.getCurrentUser().getCurrentPlan());
-
-                                refreshPlanSummaryAndFields();
-                            }
-                        });
-
+                        if (oldestPlan.getFromDate().equals(newPlan.getUntilDate()))
+                            previousPlans.set((length - 1), oldPlan);
+                        else
+                            previousPlans.add(oldPlan);
                     }
-                });
-            }
-        }).addOnFailureListener(new OnFailureListener() {
-            @Override
-            public void onFailure(@NonNull Exception e) {
-                Toast.makeText(UserInfoScreen.this, "Failed to update plan.", Toast.LENGTH_SHORT).show();
-            }
-        });
+
+                    databaseReference.child("currentPlan").setValue(newPlan).addOnSuccessListener(new OnSuccessListener<Void>() {
+                        @Override
+                        public void onSuccess(Void unused) {
+
+                            databaseReference.child("previousPlans").setValue(previousPlans).addOnSuccessListener(new OnSuccessListener<Void>() {
+                                @Override
+                                public void onSuccess(Void unused) {
+                                    Toast.makeText(UserInfoScreen.this, "Plan successfully updated.", Toast.LENGTH_SHORT).show();
+
+                                    User.getCurrentUser().setCurrentPlan(newPlan);
+                                    User.getCurrentUser().setPreviousPlans(previousPlans);
+
+                                    if (fileAndDatabaseHelper.getPrimaryUserUid().equals(uid))
+                                        fileAndDatabaseHelper.updatePrimaryUserPlan(User.getCurrentUser().getCurrentPlan());
+
+                                    refreshPlanSummaryAndFields();
+                                }
+                            });
+
+                        }
+                    });
+                }
+            }).addOnFailureListener(new OnFailureListener() {
+                @Override
+                public void onFailure(@NonNull Exception e) {
+                    Toast.makeText(UserInfoScreen.this, "Failed to update plan.", Toast.LENGTH_SHORT).show();
+                }
+            });
+        }, () -> Toast.makeText(UserInfoScreen.this, "No internet connection, can't change plan.", Toast.LENGTH_SHORT).show());
     }
 
     public void generatePlanAlertDialog(){

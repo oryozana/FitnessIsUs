@@ -29,7 +29,6 @@ import android.widget.Toast;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.navigation.NavigationBarView;
 import com.google.firebase.auth.FirebaseAuth;
-import com.google.firebase.auth.FirebaseAuthInvalidUserException;
 import com.google.firebase.auth.FirebaseUser;
 
 import org.json.JSONObject;
@@ -264,18 +263,7 @@ public class MainActivity extends AppCompatActivity {
             }
 
             if (isInternetConnectionAvailable) {
-                fbUser.reload().addOnFailureListener(e -> {
-                    if (e instanceof FirebaseAuthInvalidUserException && isInActivity) {
-                        Toast.makeText(MainActivity.this, "Session expired. Please log in again.", Toast.LENGTH_SHORT).show();
-                        FirebaseAuth.getInstance().signOut();
-                        fADHelper.removePrimaryUser();
-                        DailyMenu.restartDailyMenusFile(MainActivity.this);
-                        DailyMenu.setTodayMenu(null);
-                        User.setCurrentUser(null);
-                        Intent loginIntent = new Intent(MainActivity.this, LoginAndRegister.class);
-                        startActivity(loginIntent);
-                    }
-                });
+                AuthSessionHelper.verifySession(this, null);
             }
 
             todayMenu = DailyMenu.getTodayMenu();

@@ -64,6 +64,10 @@ public class UploadInfoTask extends AsyncTask<Void, Void, Void> {
             return;
 
         isAlreadyRunning = true;
+        AuthSessionHelper.verifySession(context, () -> fetchAndSaveDailyMenus(user, counter), () -> isAlreadyRunning = false);
+    }
+
+    private void fetchAndSaveDailyMenus(User user, int counter) {
         userReference = FirebaseDatabase.getInstance().getReference("users");
 
         userReference.child(user.getUid()).get().addOnCompleteListener(new OnCompleteListener<DataSnapshot>() {
